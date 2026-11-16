@@ -24,8 +24,8 @@ export function EventIdDetails({
           </h3>
         </div>
         <p>
-          Counts use the selected UTC week and the same Source, Event ID, and
-          severity filters as the chart and raw tables.
+          Counts use the selected UTC week and the same Source, Event ID,
+          severity and keyword filters as the chart and raw tables.
         </p>
       </div>
       <div className="event-id-details__grid">
@@ -64,19 +64,23 @@ export function EventIdDetails({
                             <>
                               <div>
                                 <b>Likely causes</b>
-                                <ul>
-                                  {reference.likelyCauses.map((cause) => (
-                                    <li key={cause}>{cause}</li>
-                                  ))}
-                                </ul>
+                                {reference.likelyCauses.length ? (
+                                  <ul>
+                                    {reference.likelyCauses.map((cause) => (
+                                      <li key={cause}>{cause}</li>
+                                    ))}
+                                  </ul>
+                                ) : <p>N/A</p>}
                               </div>
                               <div>
                                 <b>Recommended actions</b>
-                                <ul>
-                                  {reference.recommendedActions.map((action) => (
-                                    <li key={action}>{action}</li>
-                                  ))}
-                                </ul>
+                                {reference.recommendedActions.length ? (
+                                  <ul>
+                                    {reference.recommendedActions.map((action) => (
+                                      <li key={action}>{action}</li>
+                                    ))}
+                                  </ul>
+                                ) : <p>N/A</p>}
                               </div>
                               <a
                                 href={reference.url}

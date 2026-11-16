@@ -96,6 +96,15 @@ export function filterEventLogRows(rows: LogRow[], filters: EventLogFilters) {
   )
 }
 
+export function filterEventRowsByKeyword(rows: LogRow[], keyword: string) {
+  const query = normalized(keyword.trim())
+  if (!query) return rows
+  return rows.filter((row) =>
+    [row.sourceName, ...Object.values(row.values), row.raw]
+      .some((value) => normalized(value).includes(query)),
+  )
+}
+
 export const eventSeverity = (level = ''): EventSeverity => {
   if (/^(critical|error)$/i.test(level)) return 'Err'
   if (/^warning$/i.test(level)) return 'Warn'

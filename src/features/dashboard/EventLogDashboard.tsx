@@ -11,6 +11,7 @@ import {
   aggregateEventTimeline,
   defaultEventChannelFilters,
   filterEventLogRows,
+  filterEventRowsByKeyword,
   filterEventRowsByWeek,
   filterEventRowsBySeverity,
   eventWeekRanges,
@@ -48,6 +49,7 @@ export function EventLogDashboard({ files }: EventLogDashboardProps) {
   const [selectedApplicationRowId, setSelectedApplicationRowId] = useState('')
   const [selectedSystemRowId, setSelectedSystemRowId] = useState('')
   const [selectedWeekId, setSelectedWeekId] = useState('')
+  const [keyword, setKeyword] = useState('')
   const [applicationSeverities, setApplicationSeverities] =
     useState<EventSeverity[]>(ALL_SEVERITIES)
   const [systemSeverities, setSystemSeverities] =
@@ -63,6 +65,7 @@ export function EventLogDashboard({ files }: EventLogDashboardProps) {
     setSelectedApplicationRowId('')
     setSelectedSystemRowId('')
     setSelectedWeekId(weeks.at(-1)?.id ?? '')
+    setKeyword('')
     setApplicationSeverities(ALL_SEVERITIES)
     setSystemSeverities(ALL_SEVERITIES)
     setTableLayout('application')
@@ -86,32 +89,35 @@ export function EventLogDashboard({ files }: EventLogDashboardProps) {
     ],
     [weekRows, filters],
   )
-  const severityFilteredRows = useMemo(
+  const matchingRows = useMemo(
     () =>
-      filterEventRowsBySeverity(
-        filteredRows,
-        applicationSeverities,
-        systemSeverities,
+      filterEventRowsByKeyword(
+        filterEventRowsBySeverity(
+          filteredRows,
+          applicationSeverities,
+          systemSeverities,
+        ),
+        keyword,
       ),
-    [filteredRows, applicationSeverities, systemSeverities],
+    [filteredRows, applicationSeverities, systemSeverities, keyword],
   )
   const applicationRows = useMemo(
     () =>
-      severityFilteredRows
+      matchingRows
         .filter((row) => row.kind === 'event-application')
         .sort((a, b) => b.timestamp - a.timestamp),
-    [severityFilteredRows],
+    [matchingRows],
   )
   const systemRows = useMemo(
     () =>
-      severityFilteredRows
+      matchingRows
         .filter((row) => row.kind === 'event-system')
         .sort((a, b) => b.timestamp - a.timestamp),
-    [severityFilteredRows],
+    [matchingRows],
   )
   const { points, domain } = useMemo(
-    () => aggregateEventTimeline(severityFilteredRows),
-    [severityFilteredRows],
+    () => aggregateEventTimeline(matchingRows),
+    [matchingRows],
   )
 
   if (!files.length) {
@@ -188,7 +194,7 @@ export function EventLogDashboard({ files }: EventLogDashboardProps) {
           label="Active filters"
           value={Object.values(filters).reduce(
             (count, channel) => count + channel.sources.length + channel.eventIds.length,
-            0,
+            keyword.trim() ? 1 : 0,
           ).toString()}
           detail={`Application: ${filters['event-application'].sources.length} sources · System: ${filters['event-system'].sources.length} sources`}
         />
@@ -202,9 +208,11 @@ export function EventLogDashboard({ files }: EventLogDashboardProps) {
 
       <EventFilterPanel
         rows={weekRows}
-        countRows={severityFilteredRows}
+        countRows={matchingRows}
         filters={filters}
         onChange={setFilters}
+        keyword={keyword}
+        onKeywordChange={setKeyword}
       />
       <EventTimelineChart
         points={points}
@@ -237,7 +245,7 @@ export function EventLogDashboard({ files }: EventLogDashboardProps) {
           onSelectedRowChange={setSelectedSystemRowId}
         />
       </div>
-      <EventIdDetails rows={severityFilteredRows} />
+      <EventIdDetails rows={matchingRows} />
     </div>
   )
 }

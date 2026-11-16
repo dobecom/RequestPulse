@@ -1685,6 +1685,24 @@ select:hover {
   margin-top: 8px;
 }
 
+.event-keyword-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin: 18px 0 8px;
+}
+
+.event-keyword-filter .field {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.event-keyword-filter > button {
+  flex: 0 0 auto;
+  width: auto;
+}
+
 .event-channel-filters {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2219,11 +2237,44 @@ select:hover {
 
 .event-table table {
   min-width: 920px;
+  table-layout: fixed;
+}
+
+.event-table__time-column {
+  width: 170px;
+}
+
+.event-table__source-column {
+  width: 210px;
+}
+
+.event-table__id-column {
+  width: 80px;
 }
 
 .event-message {
   min-width: 300px;
   max-width: 520px;
+}
+
+.event-message__toggle {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  padding: 0;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: inherit;
+  cursor: pointer;
+}
+
+.event-message__toggle:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
 }
 
 .event-table__controls {
@@ -2312,10 +2363,9 @@ select:hover {
 }
 
 .event-table tbody tr.is-expanded .event-message {
-  max-width: none;
   overflow: visible;
-  white-space: normal;
-  word-break: break-word;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   text-overflow: clip;
 }
 

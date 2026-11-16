@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { LogRow } from '../logs/types'
 import { EventIdDetails } from './EventIdDetails'
@@ -20,6 +20,24 @@ const row = (
 })
 
 describe('EventIdDetails', () => {
+  it('shows N/A for provider-template causes and actions without replacing curated guidance', () => {
+    render(<EventIdDetails rows={[
+      row('template', 'event-system', 'IIS-W3SVC', '1007'),
+      row('curated', 'event-application', 'Application Error', '1000'),
+    ]} />)
+    const template = screen.getByText('[IIS-W3SVC] Event ID 1007').closest('details')!
+    fireEvent.click(within(template).getByText('[IIS-W3SVC] Event ID 1007'))
+    expect(within(template).getAllByText('N/A')).toHaveLength(2)
+    expect(within(template).getByText('Likely causes')).toBeInTheDocument()
+    expect(within(template).getByText('Recommended actions')).toBeInTheDocument()
+    expect(within(template).getByText(/network binding may already be in use/, { selector: 'p' })).toBeInTheDocument()
+    expect(screen.queryByText(/Read the inserted values and status/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Correlate the named site/)).not.toBeInTheDocument()
+    const curated = screen.getByText('[Application Error] Event ID 1000').closest('details')!
+    expect(within(curated).queryByText('N/A')).not.toBeInTheDocument()
+    expect(within(curated).getAllByRole('listitem', { hidden: true }).length).toBeGreaterThan(0)
+  })
+
   it('shows only the supplied visible evidence and keeps unreferenced IDs Unknown', () => {
     render(
       <EventIdDetails

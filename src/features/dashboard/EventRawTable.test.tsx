@@ -101,7 +101,7 @@ describe('EventRawTable', () => {
     }
   })
 
-  it('shows UTC timestamps, level filters, severity colors, and expandable details', () => {
+  it.each(['application', 'system'] as const)('shows UTC timestamps, level filters, severity colors, and expandable %s details', (tone) => {
     const rows = [
       eventRow(
         'warning',
@@ -118,8 +118,8 @@ describe('EventRawTable', () => {
     ]
     render(
       <EventRawTable
-        title="Application raw data"
-        tone="application"
+        title={`${tone === 'application' ? 'Application' : 'System'} raw data`}
+        tone={tone}
         rows={rows}
         selectedSeverities={['Info', 'Warn', 'Err']}
         onSelectedSeveritiesChange={vi.fn()}
@@ -156,6 +156,12 @@ describe('EventRawTable', () => {
     fireEvent.click(warningRow!)
     expect(warningRow).toHaveClass('is-expanded')
     expect(warningRow).toHaveAttribute('aria-expanded', 'true')
+    const collapse = within(warningRow!).getByRole('button', { name: /Collapse .* details/ })
+    expect(collapse).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(collapse)
+    expect(warningRow).toHaveAttribute('aria-expanded', 'false')
+    expect(within(warningRow!).getByRole('button', { name: /Expand .* details/ }))
+      .toHaveAttribute('aria-expanded', 'false')
   })
 
   it('toggles the selected channel level filter', () => {

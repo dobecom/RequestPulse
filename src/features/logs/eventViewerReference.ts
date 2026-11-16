@@ -177,14 +177,8 @@ export const findEventIdReference = (
   return {
     title: firstLine.length > 180 ? `${firstLine.slice(0, 177)}...` : firstLine,
     meaning: template.message,
-    likelyCauses: [
-      'This is the provider message template, not a diagnosis. Read the inserted values and status/error code in the original event to determine the reported condition.',
-    ],
-    recommendedActions: [
-      'Inspect the complete raw message and event data. Placeholders such as %1 refer to values supplied by the original event.',
-      'Correlate the named site, service, application pool, process, and status code with IIS/HTTPERR evidence in the same UTC interval.',
-      'Treat informational lifecycle events as context, not proof of failure. Verify the condition before restarting services or changing configuration.',
-    ],
+    likelyCauses: [],
+    recommendedActions: [],
     url: catalog.provenance.url,
     nativeTemplate: true,
   }

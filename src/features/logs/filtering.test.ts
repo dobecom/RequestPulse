@@ -7,6 +7,7 @@ import {
   emptyW3Filters,
   defaultEventLogFilters,
   filterEventLogRows,
+  filterEventRowsByKeyword,
   filterEventRowsByWeek,
   filterEventRowsBySeverity,
   filterHttpErrRows,
@@ -59,6 +60,29 @@ const w3Rows = [
 ]
 
 describe('filtering and aggregation', () => {
+  it('searches both event channels with trimmed, case-insensitive literal text, including provider identities and raw event data', () => {
+    const application = row('app', '2026-09-03T00:00:00Z', {
+      source: 'Application Error', 'event-id': '1000', message: 'Pool [Orders] failed',
+    }, 'event-application')
+    const system = {
+      ...row('sys', '2026-09-03T00:00:00Z', {
+        source: 'IIS-WAS', 'provider-name': 'Microsoft-Windows-WAS',
+        'event-id': '5002', message: 'Pool [Orders] stopped',
+      }, 'event-system'),
+      sourceName: 'System-export.xml',
+      raw: '<Event><Binary>00abc123</Binary></Event>',
+    }
+    const evidence = [application, system]
+    expect(filterEventRowsByKeyword(evidence, '  [oRDers]  ')).toEqual(evidence)
+    expect(filterEventRowsByKeyword(evidence, 'MICROSOFT-WINDOWS-WAS')).toEqual([system])
+    expect(filterEventRowsByKeyword(evidence, '5002')).toEqual([system])
+    expect(filterEventRowsByKeyword(evidence, 'System-export')).toEqual([system])
+    expect(filterEventRowsByKeyword(evidence, '00ABC123')).toEqual([system])
+    expect(filterEventRowsByKeyword(evidence, 'not found')).toEqual([])
+    expect(filterEventRowsByKeyword(evidence, '.*')).toEqual([])
+    expect(filterEventRowsByKeyword(evidence, '   ')).toEqual(evidence)
+  })
+
   it('applies W3SVC filters together immediately', () => {
     const filters = {
       ...emptyW3Filters(),

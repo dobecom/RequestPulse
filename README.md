@@ -18,10 +18,14 @@ an API.
 - Independent Application/System Source and Event ID filters, with
   channel- and provider-specific IIS defaults in
   `src/features/logs/reference/event-viewer-reference.json`
+- Shared case-insensitive keyword search across Application and System Source,
+  Event ID, Details, file names, provider identities, and raw event data.
+  Search combines with the selected UTC week and channel filters, persists
+  across week changes, and clears on Restore defaults or new evidence
 - Collapsed top-10 Event ID summaries per channel; expand a source/ID entry
   for meaning, likely causes, recommended actions, and official references
 - Source/Event ID filter counts and Event ID details share the chart/raw tables' selected UTC week, Source,
-  Event ID, and channel severity filters
+  Event ID, channel severity, and shared keyword filters
 - Source-specific event explanations with explicit Unknown handling for
   unreferenced IDs
 - Configs is the first tab after Home (Home, Configs, W3SVC, HTTPERR, Events,
@@ -81,6 +85,8 @@ an API.
 - Event Viewer raw tables start with 50 rows and append the next 50 at the
   bottom, with a keyboard-accessible Load more fallback; other raw tables
   retain pagination
+- Both Event Viewer raw tables expand full Details with a row click or a
+  keyboard-accessible message button, with wrapping even in narrow layouts
 - Responsive Microsoft/Fluent-inspired design using Segoe UI and CSS variables
 - Best-effort session visit audit containing only `sessionId` and `page`
 - RequestPulse browser favicon and Open Graph link-preview metadata
@@ -211,7 +217,8 @@ channels are rejected rather than reassigned using the filename.
 provider/ID message templates exported from installed Windows metadata.
 It records the generating Windows build and is not an exhaustive Windows
 Server catalog. Template insertion parameters are not rendered event values,
-and generic triage guidance is not a diagnosis. Unavailable, conflicting, and
+and provider templates show N/A for likely causes and recommended actions
+when no curated event-specific guidance exists. Unavailable, conflicting, and
 unreferenced provider/ID combinations remain **Unknown**. In particular,
 IIS-Logging normally writes to its own ETW channel, not Application/System;
 the catalog does not relabel such events as System records.

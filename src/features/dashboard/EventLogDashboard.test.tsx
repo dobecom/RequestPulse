@@ -3,9 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import type { LogRow, ParsedLogFile } from '../logs/types'
 import { EventLogDashboard } from './EventLogDashboard'
 import { parseEventXmlText } from '../logs/eventLogParser'
+import { EventTimelineChart } from './EventTimelineChart'
 
 vi.mock('./EventTimelineChart', () => ({
-  EventTimelineChart: () => null,
+  EventTimelineChart: vi.fn(() => null),
 }))
 
 const eventRow = (
@@ -61,6 +62,97 @@ const files: ParsedLogFile[] = [
 ]
 
 describe('EventLogDashboard table widths', () => {
+  it('applies shared keyword search consistently to both channels, chart, badges, rankings, and channel severity filters', () => {
+    const channelFiles = files.map((file) => ({
+      ...file,
+      rows: [
+        {
+          ...file.rows[0],
+          values: { ...file.rows[0].values, message: 'Orders pool unavailable' },
+        },
+        {
+          ...file.rows[0],
+          id: `${file.id}-other`,
+          values: { ...file.rows[0].values, message: 'Other pool unavailable' },
+        },
+      ],
+    }))
+    const { rerender } = render(<EventLogDashboard files={channelFiles} />)
+    const search = screen.getByRole('searchbox', { name: 'Search Application and System' })
+    const table = (channel: string) => within(screen.getByRole('heading', {
+      name: `${channel} raw data`,
+    }).closest('section')!)
+    const details = (channel: string) => within(screen.getByRole('heading', {
+      name: `${channel} Event IDs`,
+    }).closest('section')!)
+    const chartCounts = () => vi.mocked(EventTimelineChart).mock.lastCall?.[0].points
+      .reduce((counts, point) => [
+        counts[0] + point.applicationCount, counts[1] + point.systemCount,
+      ], [0, 0])
+    const sourceBadge = (channel: string, source: string) => {
+      const filters = within(screen.getByRole('group', { name: `${channel} filters` }))
+      const menu = filters.getByText(`${channel} Source`).closest('details')!
+      if (!menu.open) fireEvent.click(within(menu).getByText(`${channel} Source`))
+      return within(menu).getByText(source).closest('label')!.querySelector('.count-badge')
+    }
+
+    expect(chartCounts()).toEqual([2, 2])
+    fireEvent.change(search, { target: { value: '  oRDers  ' } })
+    expect(table('Application').getByText('1–1 of 1')).toBeInTheDocument()
+    expect(table('System').getByText('1–1 of 1')).toBeInTheDocument()
+    expect(chartCounts()).toEqual([1, 1])
+    expect(details('Application').getByText('[Application Error] Event ID 1000').closest('summary')).toHaveTextContent('1 event')
+    expect(details('System').getByText('[Microsoft-Windows-WAS] Event ID 5002').closest('summary')).toHaveTextContent('1 event')
+    expect(sourceBadge('Application', 'Application Error')).toHaveTextContent(/^1$/)
+    expect(sourceBadge('System', 'Microsoft-Windows-WAS')).toHaveTextContent(/^1$/)
+
+    fireEvent.click(table('System').getByRole('button', { name: 'Err' }))
+    expect(table('System').getByText('0 rows')).toBeInTheDocument()
+    expect(table('Application').getByText('1–1 of 1')).toBeInTheDocument()
+    expect(chartCounts()).toEqual([1, 0])
+    expect(details('System').queryByText('[Microsoft-Windows-WAS] Event ID 5002')).not.toBeInTheDocument()
+    expect(sourceBadge('System', 'Microsoft-Windows-WAS')).toHaveTextContent(/^0$/)
+    fireEvent.click(table('System').getByRole('button', { name: 'Err' }))
+
+    fireEvent.change(search, { target: { value: 'no matching evidence' } })
+    expect(table('Application').getByText('0 rows')).toBeInTheDocument()
+    expect(table('System').getByText('0 rows')).toBeInTheDocument()
+    expect(chartCounts()).toEqual([0, 0])
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(search).toHaveValue('')
+    expect(chartCounts()).toEqual([2, 2])
+
+    fireEvent.change(search, { target: { value: 'Orders' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Restore IIS troubleshooting defaults' }))
+    expect(search).toHaveValue('')
+    expect(chartCounts()).toEqual([2, 2])
+    fireEvent.change(search, { target: { value: 'Orders' } })
+    rerender(<EventLogDashboard files={files} />)
+    expect(search).toHaveValue('')
+    expect(chartCounts()).toEqual([1, 1])
+  })
+
+  it('preserves keyword search across week changes while using the new week defaults', () => {
+    const current = files[0].rows[0]
+    render(<EventLogDashboard files={[{
+      ...files[0],
+      rows: [
+        { ...current, values: { ...current.values, message: 'Orders current' } },
+        {
+          ...current, id: 'older',
+          timestamp: Date.parse('2026-09-02T01:00:00Z'), utcDay: '2026-09-02',
+          values: { ...current.values, message: 'Orders older' },
+        },
+      ],
+    }]} />)
+    const search = screen.getByRole('searchbox', { name: 'Search Application and System' })
+    fireEvent.change(search, { target: { value: 'Orders' } })
+    fireEvent.click(screen.getByRole('button', { name: '2026/08/27-2026/09/02' }))
+    expect(search).toHaveValue('Orders')
+    expect(screen.getByText('Orders older')).toBeInTheDocument()
+    expect(screen.queryByText('Orders current')).not.toBeInTheDocument()
+  })
+
   it('scopes filter options, badges and defaults to the selected week and counts only visible matches', () => {
     const older = (row: LogRow): LogRow => ({
       ...row,

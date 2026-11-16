@@ -182,6 +182,12 @@ export function EventRawTable({
         }}
       >
         <table>
+          <colgroup>
+            <col className="event-table__time-column" />
+            <col className="event-table__source-column" />
+            <col className="event-table__id-column" />
+            <col />
+          </colgroup>
           <thead>
             <tr>
               <th>Date and Time (UTC)</th>
@@ -229,7 +235,14 @@ export function EventRawTable({
                     className="event-message"
                     title={expanded ? undefined : row.values.message}
                   >
-                    {row.values.message || row.raw}
+                    <button
+                      type="button"
+                      className="event-message__toggle"
+                      aria-expanded={expanded}
+                      aria-label={`${expanded ? 'Collapse' : 'Expand'} ${row.values.source} Event ID ${row.values['event-id']} details at ${utcTimestamp(row.timestamp)}`}
+                    >
+                      {row.values.message || row.raw}
+                    </button>
                   </td>
                 </tr>
               )

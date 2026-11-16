@@ -1,4 +1,4 @@
 {
-  "version": "v1.5.2",
-  "description": "[Improve] - Hides Application Pools with 0 apps in the Configs architecture diagram by default; - Adds a Show all toggle beside the Application pools caption to reveal them."
+  "version": "v1.6.0",
+  "description": "[Fix] - Makes full raw-event details readable in both Application and System tables, including narrow layouts; [Feature] - Adds shared Application and System keyword search with consistent chart, filter, table, and Event ID counts; [Improve] - Shows N/A instead of generic causes and actions for provider message templates."
 }

@@ -13,6 +13,8 @@ interface EventFilterPanelProps {
   countRows: LogRow[]
   filters: EventChannelFilters
   onChange: (filters: EventChannelFilters) => void
+  keyword: string
+  onKeywordChange: (keyword: string) => void
 }
 
 const channels = [
@@ -25,6 +27,8 @@ export function EventFilterPanel({
   countRows,
   filters,
   onChange,
+  keyword,
+  onKeywordChange,
 }: EventFilterPanelProps) {
   const options = useMemo(
     () => {
@@ -93,11 +97,39 @@ export function EventFilterPanel({
           className="icon-button"
           aria-label="Restore IIS troubleshooting defaults"
           title="Restore IIS troubleshooting defaults"
-          onClick={() => onChange(defaultEventChannelFilters(rows))}
+          onClick={() => {
+            onChange(defaultEventChannelFilters(rows))
+            onKeywordChange('')
+          }}
         >
           <RotateCcw size={17} />
         </button>
       </div>
+      <div className="event-keyword-filter">
+        <label className="field">
+          <span>Search Application and System</span>
+          <input
+            type="search"
+            value={keyword}
+            placeholder="Source, Event ID, Details, or raw event data"
+            aria-describedby="event-keyword-help"
+            onChange={(event) => onKeywordChange(event.target.value)}
+          />
+        </label>
+        {keyword && (
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => onKeywordChange('')}
+          >
+            Clear search
+          </button>
+        )}
+      </div>
+      <p className="event-filter-note" id="event-keyword-help">
+        Case-insensitive text search across both channels within the selected
+        week and filters. Search stays active when changing weeks.
+      </p>
       <div className="event-channel-filters">
         {options.map(({ kind, title, sources, eventIds }) => (
           <fieldset className={`event-channel-filter event-channel-filter--${kind}`} key={kind}>
@@ -127,7 +159,7 @@ export function EventFilterPanel({
       </div>
       <p className="event-filter-note">
         Source and Event ID lists include values found in the selected UTC week,
-        and counts match the current Source, Event ID, and severity filters.
+        and counts match the current Source, Event ID, severity, and keyword filters.
         Options with no current matches remain available with a count of zero.
         Changing weeks restores that week's IIS Source/Event ID defaults;
         channel severity selections are preserved. Source lists reflect evidence,
