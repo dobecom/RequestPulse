@@ -46,8 +46,8 @@ export function EventLogDashboard({ files }: EventLogDashboardProps) {
       filterEventRowsByWeek(allRows, eventWeekRanges(allRows).at(-1)),
     ),
   )
-  const [selectedApplicationRowId, setSelectedApplicationRowId] = useState('')
-  const [selectedSystemRowId, setSelectedSystemRowId] = useState('')
+  const [applicationNavigation, setApplicationNavigation] = useState<{ rowId: string } | null>(null)
+  const [systemNavigation, setSystemNavigation] = useState<{ rowId: string } | null>(null)
   const [selectedWeekId, setSelectedWeekId] = useState('')
   const [keyword, setKeyword] = useState('')
   const [applicationSeverities, setApplicationSeverities] =
@@ -62,8 +62,8 @@ export function EventLogDashboard({ files }: EventLogDashboardProps) {
     setFilters(defaultEventChannelFilters(
       filterEventRowsByWeek(allRows, weeks.at(-1)),
     ))
-    setSelectedApplicationRowId('')
-    setSelectedSystemRowId('')
+    setApplicationNavigation(null)
+    setSystemNavigation(null)
     setSelectedWeekId(weeks.at(-1)?.id ?? '')
     setKeyword('')
     setApplicationSeverities(ALL_SEVERITIES)
@@ -135,9 +135,9 @@ export function EventLogDashboard({ files }: EventLogDashboardProps) {
 
   const handlePointSelect = (kind: EventLogKind, rowId: string) => {
     if (kind === 'event-application') {
-      setSelectedApplicationRowId(rowId)
+      setApplicationNavigation({ rowId })
     } else {
-      setSelectedSystemRowId(rowId)
+      setSystemNavigation({ rowId })
     }
   }
 
@@ -166,8 +166,8 @@ export function EventLogDashboard({ files }: EventLogDashboardProps) {
                 if (week.id === selectedWeek?.id) return
                 setSelectedWeekId(week.id)
                 setFilters(defaultEventChannelFilters(filterEventRowsByWeek(allRows, week)))
-                setSelectedApplicationRowId('')
-                setSelectedSystemRowId('')
+                setApplicationNavigation(null)
+                setSystemNavigation(null)
               }}
             >
               {week.label}
@@ -230,8 +230,7 @@ export function EventLogDashboard({ files }: EventLogDashboardProps) {
           onSelectedSeveritiesChange={setApplicationSeverities}
           isWidthExpanded={tableLayout === 'application'}
           onToggleWidth={() => toggleTableWidth('application')}
-          selectedRowId={selectedApplicationRowId}
-          onSelectedRowChange={setSelectedApplicationRowId}
+          navigationTarget={applicationNavigation}
         />
         <EventRawTable
           title="System raw data"
@@ -241,8 +240,7 @@ export function EventLogDashboard({ files }: EventLogDashboardProps) {
           onSelectedSeveritiesChange={setSystemSeverities}
           isWidthExpanded={tableLayout === 'system'}
           onToggleWidth={() => toggleTableWidth('system')}
-          selectedRowId={selectedSystemRowId}
-          onSelectedRowChange={setSelectedSystemRowId}
+          navigationTarget={systemNavigation}
         />
       </div>
       <EventIdDetails rows={matchingRows} />

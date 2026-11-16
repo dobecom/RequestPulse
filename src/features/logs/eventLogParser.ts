@@ -4,7 +4,8 @@ import type {
   LogRow,
   ParsedLogFile,
 } from './types'
-import { resolveEventSource } from './eventViewerReference'
+import { findEventMessageTemplate, resolveEventSource } from './eventViewerReference'
+import { formatEventMessage } from './eventMessage'
 
 interface EvtxRecordLike {
   recordNum(): bigint
@@ -29,6 +30,7 @@ const EVENT_FIELDS = [
   'event-source-name',
   'rendered-source',
   'event-id',
+  'event-version',
   'task-category',
   'record-id',
   'channel',
@@ -37,6 +39,8 @@ const EVENT_FIELDS = [
   'thread-id',
   'user-id',
   'message',
+  'message-origin',
+  'event-data',
 ]
 
 const decodeXml = (value: string) =>
@@ -125,27 +129,49 @@ const inferChannel = (xml: string, fileName: string) => {
   return ''
 }
 
-const eventMessage = (xml: string) => {
-  const renderedMessage = elementText(xml, 'Message')
-  if (renderedMessage) return renderedMessage
+const messageText = (value: string) =>
+  decodeXml(value.replace(/<[^>]*>/g, ' ')).replace(/\r\n/g, '\n').trim()
 
+const eventMessage = (
+  xml: string,
+  renderingInfo: string,
+  source: string,
+  eventId: string,
+  kind: EventLogKind,
+  version: string,
+) => {
+  const eventData = xml.match(
+    /<(?:[\w.-]+:)?EventData(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w.-]+:)?EventData>/i,
+  )?.[1] ?? ''
+  const insertions: string[] = []
   const values: string[] = []
   const dataPattern =
-    /<(?:[\w.-]+:)?Data(?:\s([^>]*))?>([\s\S]*?)<\/(?:[\w.-]+:)?Data>/gi
+    /<(?:[\w.-]+:)?Data\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[\w.-]+:)?Data>)/gi
   let match: RegExpExecArray | null
-  let index = 0
-  while ((match = dataPattern.exec(xml))) {
-    index += 1
+  while ((match = dataPattern.exec(eventData))) {
     const name = attributeValue(`<Data ${match[1] ?? ''}>`, 'Name')
-    const value = stripTags(match[2])
-    if (value) values.push(`${name || `Data ${index}`}: ${value}`)
+    const value = messageText(match[2] ?? '')
+    insertions.push(value)
+    values.push(`${name || `Data ${insertions.length}`}: ${value}`)
   }
+  const binary = elementText(eventData, 'Binary')
+  if (binary) values.push(`Binary: ${binary}`)
 
-  if (values.length) return values.join(' | ')
   const userData = xml.match(
     /<(?:[\w.-]+:)?UserData(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w.-]+:)?UserData>/i,
-  )
-  return userData ? stripTags(userData[1]) : ''
+  )?.[1] ?? ''
+  const data = values.join('\n') || messageText(userData)
+  const rendered = renderingInfo.match(
+    /<(?:[\w.-]+:)?Message(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w.-]+:)?Message>/i,
+  )?.[1]
+  if (rendered !== undefined && messageText(rendered)) {
+    return { message: messageText(rendered), origin: 'rendered', data }
+  }
+  const template = findEventMessageTemplate(source, eventId, kind, version)
+  const formatted = template === undefined ? undefined : formatEventMessage(template, insertions)
+  return formatted
+    ? { message: formatted, origin: 'provider-template', data }
+    : { message: data, origin: data ? 'event-data' : 'raw-xml', data }
 }
 
 function parseEventXml(
@@ -184,6 +210,8 @@ function parseEventXml(
   const source = resolveEventSource(
     providerName || eventSourceName, providerGuid, renderedSource, kind,
   )
+  const version = elementText(xml, 'Version')
+  const details = eventMessage(xml, renderingInfo, source.identity, eventId, kind, version)
   const values: Record<string, string> = {
     level: levelName(elementText(xml, 'Level')),
     source: source.displayName,
@@ -194,6 +222,7 @@ function parseEventXml(
     'event-source-name': eventSourceName,
     'rendered-source': renderedSource,
     'event-id': eventId,
+    'event-version': version,
     'task-category': elementText(xml, 'Task'),
     'record-id': recordId,
     channel,
@@ -201,7 +230,9 @@ function parseEventXml(
     'process-id': attributeValue(executionTag, 'ProcessID'),
     'thread-id': attributeValue(executionTag, 'ThreadID'),
     'user-id': attributeValue(securityTag, 'UserID'),
-    message: eventMessage(xml),
+    message: details.message,
+    'message-origin': details.origin,
+    'event-data': details.data,
   }
 
   return {

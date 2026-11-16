@@ -152,6 +152,24 @@ export interface EventIdReference {
   nativeTemplate?: boolean
 }
 
+export const findEventMessageTemplate = (
+  source: string,
+  eventId: string,
+  kind: EventLogKind,
+  version: string,
+) => {
+  if (!/^\d+$/.test(version)) return undefined
+  const provider = catalog.providers.find((entry) =>
+    entry.channels.includes(kind === 'event-application' ? 'Application' : 'System') &&
+    (source.startsWith('provider:')
+      ? entry.guid === source.slice('provider:'.length)
+      : entry.sourceNames.some((name) => normalize(name) === normalize(source))),
+  )
+  return provider?.events.find((event) =>
+    event.id === eventId && event.versions.includes(Number(version)),
+  )?.message
+}
+
 export const findEventIdReference = (
   source: string,
   eventId: string,

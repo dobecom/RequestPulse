@@ -1,4 +1,4 @@
 {
-  "version": "v1.6.0",
-  "description": "[Fix] - Makes full raw-event details readable in both Application and System tables, including narrow layouts; [Feature] - Adds shared Application and System keyword search with consistent chart, filter, table, and Event ID counts; [Improve] - Shows N/A instead of generic causes and actions for provider message templates."
+  "version": "v1.6.1",
+  "description": "[Fix] - Restores native System event descriptions using matching provider/version templates and original event values; - Stops raw-row expansion from repositioning the page or table scrollbars while preserving chart navigation; [Feature] - Adds shared Application and System keyword search with consistent chart, filter, table, and Event ID counts; [Improve] - Keeps full event messages, original event data and XML inspectable in both raw tables; - Shows N/A instead of generic causes and actions for provider message templates."
 }

@@ -86,7 +86,10 @@ an API.
   bottom, with a keyboard-accessible Load more fallback; other raw tables
   retain pagination
 - Both Event Viewer raw tables expand full Details with a row click or a
-  keyboard-accessible message button, with wrapping even in narrow layouts
+  keyboard-accessible message button, with wrapping even in narrow layouts.
+  Expanding a row does not reposition page/table scrollbars; chart selection
+  retains explicit navigation. Expanded rows expose message provenance,
+  original event data and raw XML
 - Responsive Microsoft/Fluent-inspired design using Segoe UI and CSS variables
 - Best-effort session visit audit containing only `sessionId` and `page`
 - RequestPulse browser favicon and Open Graph link-preview metadata
@@ -122,6 +125,9 @@ descriptions are split into individual sentences/clauses and grouped using
 their leading Adds, Fixes, Improves or Reworks wording (otherwise Improve).
 Existing immutable release rows are not rewritten. Release dates display as
 UTC `YYYY-MM-DD`; times and source revisions remain stored but are not shown.
+The corrected Events release `v1.6.1` includes `v1.6.0`'s changes in one
+display entry. Both original records remain available in the DB/API; the page
+only consolidates the older entry after the correction is recorded.
 
 ## Quality checks
 
@@ -216,7 +222,16 @@ channels are rejected rather than reassigned using the filename.
 `event-viewer-catalog.json` supplements the curated explanations with exact
 provider/ID message templates exported from installed Windows metadata.
 It records the generating Windows build and is not an exhaustive Windows
-Server catalog. Template insertion parameters are not rendered event values,
+Server catalog. Native EVTX commonly stores insertion values rather than
+the description displayed by Windows Event Viewer. The parser prefers an
+exported rendered message, then reconstructs a description locally only when
+the bundled provider identity/GUID, channel, Event ID and explicit version
+match and its template can be completely resolved. Missing/unsupported
+templates retain the event data/XML with an explicit unavailable-message
+label rather than inventing a description. The catalog includes WAS/IIS and
+Service Control Manager templates; it does not load Windows DLLs or guarantee
+every provider/version. Original event data/XML remain inspectable.
+Template insertion parameters are not rendered event values,
 and provider templates show N/A for likely causes and recommended actions
 when no curated event-specific guidance exists. Unavailable, conflicting, and
 unreferenced provider/ID combinations remain **Unknown**. In particular,

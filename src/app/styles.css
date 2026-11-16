@@ -2277,6 +2277,33 @@ select:hover {
   outline-offset: -2px;
 }
 
+.event-table__scroll {
+  overflow-anchor: none;
+}
+
+.event-record-details {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  white-space: normal;
+}
+
+.event-message__origin {
+  color: var(--muted);
+  font-family: "Segoe UI", sans-serif;
+}
+
+.event-record-details summary {
+  cursor: pointer;
+}
+
+.event-record-details pre {
+  margin: 8px 0 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .event-table__controls {
   display: grid;
   justify-items: end;

@@ -4,6 +4,7 @@ import {
   type ApplicationVersion,
 } from '../../services/versionService'
 import { parseReleaseNotes } from './releaseNotes'
+import { visibleVersionHistory } from './versionHistory'
 
 export function VersionPage() {
   const [versions, setVersions] = useState<ApplicationVersion[]>([])
@@ -23,7 +24,7 @@ export function VersionPage() {
 
     void loadVersionHistory()
       .then((history) => {
-        setVersions(history)
+        setVersions(visibleVersionHistory(history))
         setStatus('ready')
       })
       .catch(() => setStatus('error'))

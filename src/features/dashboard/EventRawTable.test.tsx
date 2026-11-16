@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { LogRow } from '../logs/types'
 import { EventRawTable } from './EventRawTable'
@@ -26,6 +26,45 @@ const eventRow = (
 })
 
 describe('EventRawTable', () => {
+  it.each(['application', 'system'] as const)('expands %s rows without moving table/page scroll and keeps original data and XML inspectable', async (tone) => {
+    const original = HTMLElement.prototype.scrollIntoView
+    const scrollIntoView = vi.fn()
+    HTMLElement.prototype.scrollIntoView = scrollIntoView
+    try {
+      const row = eventRow('native', 'Information', '2026-11-16T08:00:00Z', 'Complete event description')
+      row.values['event-data'] = 'ProcessID: 1234\nAppPoolID: Orders'
+      row.values['message-origin'] = 'provider-template'
+      row.raw = '<Event>original evidence</Event>'
+      render(<EventRawTable
+        title={`${tone} raw data`}
+        tone={tone}
+        rows={[row]}
+        selectedSeverities={['Info', 'Warn', 'Err']}
+        onSelectedSeveritiesChange={vi.fn()}
+        isWidthExpanded={false}
+        onToggleWidth={vi.fn()}
+        navigationTarget={null}
+      />)
+      const region = screen.getByRole('region')
+      region.scrollTop = 180
+      region.scrollLeft = 120
+      fireEvent.click(screen.getByText('Complete event description'))
+      expect(screen.getByText('Complete event description').closest('tr'))
+        .toHaveAttribute('aria-expanded', 'true')
+      expect(screen.getByText('Provider template + event data')).toBeInTheDocument()
+      fireEvent.click(screen.getByText('Raw XML'))
+      expect(screen.getByText('<Event>original evidence</Event>')).toBeVisible()
+      expect(screen.getByText('Complete event description').closest('tr'))
+        .toHaveAttribute('aria-expanded', 'true')
+      await act(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+      expect(scrollIntoView).not.toHaveBeenCalled()
+      expect(region.scrollTop).toBe(180)
+      expect(region.scrollLeft).toBe(120)
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original
+    }
+  })
+
   it('appends batches at the bottom independently for both channels and resets on evidence changes', () => {
     const rows = Array.from({ length: 123 }, (_, index) => eventRow(
       `row-${index}`, 'Error', '2026-09-09T01:10:00Z', `Message ${index}`,
@@ -40,8 +79,7 @@ describe('EventRawTable', () => {
         onSelectedSeveritiesChange={vi.fn()}
         isWidthExpanded={false}
         onToggleWidth={vi.fn()}
-        selectedRowId=""
-        onSelectedRowChange={vi.fn()}
+        navigationTarget={null}
       />
     )
     const { rerender } = render(<>{table('application', rows)}{table('system', systemRows)}</>)
@@ -73,7 +111,7 @@ describe('EventRawTable', () => {
     expect(within(sys).getAllByRole('row')).toHaveLength(101)
   })
 
-  it('loads the chart-selected row beyond the first batch and scrolls it into view', async () => {
+  it('loads chart-selected rows beyond the first batch and navigates to the same point again after manual row activation', async () => {
     const rows = Array.from({ length: 123 }, (_, index) => eventRow(
       `row-${index}`, 'Error', '2026-09-09T01:10:00Z', `Message ${index}`,
     ))
@@ -81,7 +119,7 @@ describe('EventRawTable', () => {
     const original = HTMLElement.prototype.scrollIntoView
     HTMLElement.prototype.scrollIntoView = scrollIntoView
     try {
-      render(
+      const table = () => (
         <EventRawTable
           title="Application raw data"
           tone="application"
@@ -90,12 +128,18 @@ describe('EventRawTable', () => {
           onSelectedSeveritiesChange={vi.fn()}
           isWidthExpanded={false}
           onToggleWidth={vi.fn()}
-          selectedRowId="row-111"
-          onSelectedRowChange={vi.fn()}
-        />,
+          navigationTarget={{ rowId: 'row-111' }}
+        />
       )
+      const { rerender } = render(table())
       expect(screen.getByText('Message 111').closest('tr')).toHaveClass('is-selected')
-      await waitFor(() => expect(scrollIntoView).toHaveBeenCalled())
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1))
+      fireEvent.click(screen.getByText('Message 0'))
+      expect(screen.getByText('Message 0').closest('tr')).toHaveClass('is-selected')
+      expect(scrollIntoView).toHaveBeenCalledTimes(1)
+      rerender(table())
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(2))
+      expect(screen.getByText('Message 111').closest('tr')).toHaveClass('is-selected')
     } finally {
       HTMLElement.prototype.scrollIntoView = original
     }
@@ -125,8 +169,7 @@ describe('EventRawTable', () => {
         onSelectedSeveritiesChange={vi.fn()}
         isWidthExpanded
         onToggleWidth={vi.fn()}
-        selectedRowId=""
-        onSelectedRowChange={vi.fn()}
+        navigationTarget={null}
       />,
     )
 
@@ -175,8 +218,7 @@ describe('EventRawTable', () => {
         onSelectedSeveritiesChange={onSelectedSeveritiesChange}
         isWidthExpanded={false}
         onToggleWidth={vi.fn()}
-        selectedRowId=""
-        onSelectedRowChange={vi.fn()}
+        navigationTarget={null}
       />,
     )
 
@@ -196,8 +238,7 @@ describe('EventRawTable', () => {
         onSelectedSeveritiesChange={vi.fn()}
         isWidthExpanded={false}
         onToggleWidth={onToggleWidth}
-        selectedRowId=""
-        onSelectedRowChange={vi.fn()}
+        navigationTarget={null}
       />,
     )
 

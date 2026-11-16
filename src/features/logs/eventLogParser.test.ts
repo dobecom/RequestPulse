@@ -24,6 +24,71 @@ const applicationXml = `<?xml version="1.0"?>
 </Events>`
 
 describe('event log parser', () => {
+  const systemEvent = (provider: string, id: string, data: string, version = '0') =>
+    `<Events><Event><System><Provider ${provider}/><EventID>${id}</EventID>
+      <Version>${version}</Version><Level>4</Level>
+      <TimeCreated SystemTime="2026-11-16T08:00:00Z"/><EventRecordID>1</EventRecordID>
+      <Channel>System</Channel></System><EventData>${data}</EventData></Event></Events>`
+
+  it('reconstructs actual-style native WAS descriptions rather than showing only process and pool values', () => {
+    const xml = systemEvent(
+      'Name="Microsoft-Windows-WAS" EventSourceName="WAS"',
+      '5076',
+      '<Data Name="ProcessID">1234</Data><Data Name="AppPoolID">Orders</Data><Binary>00000000</Binary>',
+    )
+    const row = parseEventXmlText(xml, 'System.xml').rows[0]
+    expect(row.values.message).toBe(
+      "A worker process with process id of '1234' serving application pool 'Orders' has requested a recycle because it reached its scheduled recycle time.",
+    )
+    expect(row.values['message-origin']).toBe('provider-template')
+    expect(row.values['event-data']).toBe('ProcessID: 1234\nAppPoolID: Orders\nBinary: 00000000')
+    expect(row.raw).toContain('<Binary>00000000</Binary>')
+  })
+
+  it('uses the exact provider GUID and original insertion positions for Service Control Manager', () => {
+    const xml = systemEvent(
+      'Name="Service Control Manager" Guid="{555908d1-a6d7-4695-8e1e-26931d2012f4}"',
+      '7036', '<Data Name="param1">WAS</Data><Data Name="param2">running</Data>',
+    )
+    const row = parseEventXmlText(xml, 'System.xml').rows[0]
+    expect(row.values.message).toBe('The WAS service entered the running state.')
+    expect(row.values['message-origin']).toBe('provider-template')
+    const wrongIdentity = xml.replace('555908d1', '11111111')
+    expect(parseEventXmlText(wrongIdentity, 'System.xml').rows[0].values['message-origin'])
+      .toBe('event-data')
+  })
+
+  it('prefers the original rendered message and preserves its line breaks', () => {
+    const xml = systemEvent('Name="WAS"', '5076',
+      '<Data Name="ProcessID">1234</Data><Data Name="AppPoolID">Orders</Data>')
+      .replace('</Event>', '<RenderingInfo><Message>Original message&#10;Second line</Message></RenderingInfo></Event>')
+    const row = parseEventXmlText(xml, 'System.xml').rows[0]
+    expect(row.values.message).toBe('Original message\nSecond line')
+    expect(row.values['message-origin']).toBe('rendered')
+    expect(row.values['event-data']).toContain('ProcessID: 1234')
+  })
+
+  it('does not guess missing insertion values, unknown versions, providers, or channels', () => {
+    for (const xml of [
+      systemEvent('Name="WAS"', '5076', '<Data Name="ProcessID">1234</Data>'),
+      systemEvent('Name="WAS"', '5076', '<Data>1234</Data><Data>Orders</Data>', '99'),
+      systemEvent('Name="Other provider"', '5076', '<Data>1234</Data><Data>Orders</Data>'),
+      systemEvent('Name="WAS"', '5076', '<Data>1234</Data><Data>Orders</Data>')
+        .replace('<Channel>System</Channel>', '<Channel>Application</Channel>'),
+    ]) {
+      const row = parseEventXmlText(xml, 'events.xml').rows[0]
+      expect(row.values['message-origin']).toBe('event-data')
+      expect(row.values.message).not.toContain('scheduled recycle')
+    }
+  })
+
+  it('keeps self-closing and empty Data entries in their original insertion positions', () => {
+    const xml = systemEvent('Name="Service Control Manager"', '7040',
+      '<Data>WAS</Data><Data Name="before" /><Data>automatic</Data>')
+    expect(parseEventXmlText(xml, 'System.xml').rows[0].values.message)
+      .toBe('The start type of the WAS service was changed from  to automatic.')
+  })
+
   it.each([
     ['Name="Microsoft-Windows-IIS-IISReset" EventSourceName="IISCTLS"', 'Microsoft-Windows-IIS-IISReset', 'IIS-IISReset'],
     ['Name="IISCTLS"', 'IISCTLS', 'IIS-IISReset'],

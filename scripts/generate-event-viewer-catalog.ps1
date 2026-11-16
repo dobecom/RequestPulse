@@ -13,7 +13,8 @@ $aliases = @{
 }
 $reference = Get-Content -Raw (Join-Path $PSScriptRoot '..\src\features\logs\reference\event-viewer-reference.json') | ConvertFrom-Json
 $display = Get-Content -Raw (Join-Path $PSScriptRoot '..\src\features\logs\reference\event-source-display.json') | ConvertFrom-Json
-$names = $reference.sources | ForEach-Object { $_.providerNames } | Sort-Object -Unique
+$names = @($reference.sources | ForEach-Object { $_.providerNames }) +
+    @('Service Control Manager') | Sort-Object -Unique
 $providers = foreach ($name in $names) {
     $provider = Get-WinEvent -ListProvider $name -ErrorAction SilentlyContinue
     if (-not $provider) { continue }
@@ -50,6 +51,7 @@ $providers = foreach ($name in $names) {
     $sourceNames += @($display.providers | Where-Object name -EQ $name | ForEach-Object { $_.aliases })
     [ordered]@{
         name = $name
+        guid = $provider.Id.ToString('D').ToLowerInvariant()
         sourceNames = @($sourceNames | Sort-Object -Unique)
         channels = $channels
         events = $events
@@ -60,7 +62,7 @@ $catalog = [ordered]@{
     provenance = [ordered]@{
         source = 'Installed Windows provider metadata from Get-WinEvent -ListProvider; no event records are read.'
         windowsBuild = "$($windows.CurrentBuildNumber).$($windows.UBR)"
-        scope = 'Available IIS, WAS and HTTP providers linked to Application/System on the generating machine. Not an exhaustive catalog of every Windows Server or IIS version.'
+        scope = 'Available IIS, WAS, HTTP and Service Control Manager providers linked to Application/System on the generating machine. Not an exhaustive catalog of every Windows Server or IIS version.'
         messageNotes = 'Native message templates contain insertion placeholders such as %1. They are not rendered messages or proven causes. Conflicting templates and unavailable classic provider messages are omitted.'
         url = 'https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/get-winevent'
     }

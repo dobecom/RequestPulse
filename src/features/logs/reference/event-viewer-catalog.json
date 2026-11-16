@@ -1,14 +1,15 @@
 {
   "provenance": {
     "source": "Installed Windows provider metadata from Get-WinEvent -ListProvider; no event records are read.",
-    "windowsBuild": "26200.9711",
-    "scope": "Available IIS, WAS and HTTP providers linked to Application/System on the generating machine. Not an exhaustive catalog of every Windows Server or IIS version.",
+    "windowsBuild": "26200.9974",
+    "scope": "Available IIS, WAS, HTTP and Service Control Manager providers linked to Application/System on the generating machine. Not an exhaustive catalog of every Windows Server or IIS version.",
     "messageNotes": "Native message templates contain insertion placeholders such as %1. They are not rendered messages or proven causes. Conflicting templates and unavailable classic provider messages are omitted.",
     "url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/get-winevent"
   },
   "providers": [
     {
       "name": "Microsoft-Windows-HttpEvent",
+      "guid": "7b6bc78c-898b-4170-bbf8-1a469ea43fc5",
       "sourceNames": [
         "Http",
         "HttpEvent",
@@ -204,6 +205,7 @@
     },
     {
       "name": "Microsoft-Windows-HttpService",
+      "guid": "dd5ef90a-6398-47a4-ad34-4dcecdef795f",
       "sourceNames": [
         "HttpService",
         "Microsoft-Windows-HttpService"
@@ -349,6 +351,7 @@
     },
     {
       "name": "Microsoft-Windows-IIS-APPHOSTSVC",
+      "guid": "cac10856-9223-48fe-96ba-2a772274fb53",
       "sourceNames": [
         "IIS-APPHOSTSVC",
         "Microsoft-Windows-IIS-APPHOSTSVC"
@@ -452,6 +455,7 @@
     },
     {
       "name": "Microsoft-Windows-IIS-IisMetabaseAudit",
+      "guid": "bbb924b8-f415-4f57-aa45-1007f704c9b1",
       "sourceNames": [
         "IIS-IisMetabaseAudit",
         "IIS-METABASE",
@@ -556,6 +560,7 @@
     },
     {
       "name": "Microsoft-Windows-IIS-IISReset",
+      "guid": "da9a85bb-563d-40fb-a164-8e982ea6844b",
       "sourceNames": [
         "IIS-IISReset",
         "IISCTLS",
@@ -611,6 +616,7 @@
     },
     {
       "name": "Microsoft-Windows-IIS-W3SVC",
+      "guid": "05448e22-93de-4a7a-bba5-92e27486a8be",
       "sourceNames": [
         "IIS-W3SVC",
         "Microsoft-Windows-IIS-W3SVC",
@@ -1016,6 +1022,7 @@
     },
     {
       "name": "Microsoft-Windows-IIS-W3SVC-PerfCounters",
+      "guid": "90303b54-419d-4081-a683-6dbcb532f261",
       "sourceNames": [
         "IIS-W3SVC-PerfCounters",
         "Microsoft-Windows-IIS-W3SVC-PerfCounters",
@@ -1057,6 +1064,7 @@
     },
     {
       "name": "Microsoft-Windows-IIS-W3SVC-WP",
+      "guid": "670080d9-742a-4187-8d16-41143d1290bd",
       "sourceNames": [
         "IIS-W3SVC-WP",
         "Microsoft-Windows-IIS-W3SVC-WP",
@@ -1707,6 +1715,7 @@
     },
     {
       "name": "Microsoft-Windows-IIS-WMSVC",
+      "guid": "23108b68-1b7e-43fa-94fb-ec3066805744",
       "sourceNames": [
         "IIS-WMSVC",
         "Microsoft-Windows-IIS-WMSVC"
@@ -1726,6 +1735,7 @@
     },
     {
       "name": "Microsoft-Windows-W3LOGSVC",
+      "guid": "ff6656cf-35a8-4194-a817-f79c7fdef697",
       "sourceNames": [
         "IIS-W3LOGSVC",
         "Microsoft-Windows-IIS-W3LOGSVC",
@@ -1817,6 +1827,7 @@
     },
     {
       "name": "Microsoft-Windows-WAS",
+      "guid": "524b5d04-133c-4a62-8362-64e8edb9ce40",
       "sourceNames": [
         "Microsoft-Windows-WAS",
         "WAS"
@@ -3194,6 +3205,7 @@
     },
     {
       "name": "Microsoft-Windows-WAS-ListenerAdapter",
+      "guid": "d60acc81-2608-4617-bfb7-2452bf002430",
       "sourceNames": [
         "Microsoft-Windows-WAS-ListenerAdapter",
         "WAS-LA",
@@ -3244,6 +3256,319 @@
             0
           ],
           "message": "Listener Adapter protocol '%1' received bad data from Windows Process Activation Service and is shutting itself down.  Cause: Listener Adapter received bad data from Windows Process Activation Service. Fix: To fix this condition, stop Listener Adapter then Windows Process Activation Service, restart Windows Process Activation Service, and finally restart Listener Adapter."
+        }
+      ]
+    },
+    {
+      "name": "Service Control Manager",
+      "guid": "555908d1-a6d7-4695-8e1e-26931d2012f4",
+      "sourceNames": [
+        "Service Control Manager"
+      ],
+      "channels": [
+        "System"
+      ],
+      "events": [
+        {
+          "id": "7000",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service failed to start due to the following error: \r\n%2"
+        },
+        {
+          "id": "7001",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service depends on the %2 service which failed to start because of the following error: \r\n%3"
+        },
+        {
+          "id": "7002",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service depends on the %2 group and no member of this group started."
+        },
+        {
+          "id": "7003",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service depends on the following service: %2. This service might not be installed."
+        },
+        {
+          "id": "7005",
+          "versions": [
+            0
+          ],
+          "message": "The %1 call failed with the following error: \r\n%2"
+        },
+        {
+          "id": "7006",
+          "versions": [
+            0
+          ],
+          "message": "The %1 call failed for %2 with the following error: \r\n%3"
+        },
+        {
+          "id": "7007",
+          "versions": [
+            0
+          ],
+          "message": "The system reverted to its last known good configuration.  The system is restarting...."
+        },
+        {
+          "id": "7008",
+          "versions": [
+            0
+          ],
+          "message": "No backslash is in the account name. The account name must be in the form: domain\\user."
+        },
+        {
+          "id": "7009",
+          "versions": [
+            0
+          ],
+          "message": "A timeout was reached (%1 milliseconds) while waiting for the %2 service to connect."
+        },
+        {
+          "id": "7010",
+          "versions": [
+            0
+          ],
+          "message": "A timeout (%1 milliseconds) was reached while waiting for ReadFile."
+        },
+        {
+          "id": "7011",
+          "versions": [
+            0
+          ],
+          "message": "A timeout (%1 milliseconds) was reached while waiting for a transaction response from the %2 service."
+        },
+        {
+          "id": "7012",
+          "versions": [
+            0
+          ],
+          "message": "The message returned in the transaction has incorrect size."
+        },
+        {
+          "id": "7013",
+          "versions": [
+            0
+          ],
+          "message": "Logon attempt with current password failed with the following error: \r\n%1"
+        },
+        {
+          "id": "7014",
+          "versions": [
+            0
+          ],
+          "message": "Second logon attempt with old password also failed with the following error: \r\n%1"
+        },
+        {
+          "id": "7016",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service has reported an invalid current state %2."
+        },
+        {
+          "id": "7017",
+          "versions": [
+            0
+          ],
+          "message": "Detected circular dependencies demand starting %1. Check the service dependency tree."
+        },
+        {
+          "id": "7018",
+          "versions": [
+            0
+          ],
+          "message": "Detected circular dependencies auto-starting services. Check the service dependency tree."
+        },
+        {
+          "id": "7019",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service depends on a service in a group which starts later. Change the order in the service dependency tree to ensure that all services required to start this service are starting before this service is started."
+        },
+        {
+          "id": "7020",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service depends on a group which starts later. Change the order in the service dependency tree to ensure that all services required to start this service are starting before this service is started."
+        },
+        {
+          "id": "7021",
+          "versions": [
+            0
+          ],
+          "message": "About to revert to the last known good configuration because the %1 service failed to start."
+        },
+        {
+          "id": "7022",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service hung on starting."
+        },
+        {
+          "id": "7023",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service terminated with the following error: \r\n%2"
+        },
+        {
+          "id": "7024",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service terminated with the following service-specific error: \r\n%2"
+        },
+        {
+          "id": "7026",
+          "versions": [
+            0
+          ],
+          "message": "The following boot-start or system-start driver(s) did not load: %1"
+        },
+        {
+          "id": "7027",
+          "versions": [
+            0
+          ],
+          "message": "Windows could not be started as configured. Starting Windows using a previous working configuration."
+        },
+        {
+          "id": "7028",
+          "versions": [
+            0
+          ],
+          "message": "The %1 Registry key denied access to SYSTEM account programs so the Service Control Manager took ownership of the Registry key."
+        },
+        {
+          "id": "7029",
+          "versions": [
+            0
+          ],
+          "message": "Service Control Manager"
+        },
+        {
+          "id": "7030",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service is marked as an interactive service.  However, the system is configured to not allow interactive services.  This service may not function properly."
+        },
+        {
+          "id": "7031",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service terminated unexpectedly.  It has done this %2 time(s).  The following corrective action will be taken in %3 milliseconds: %5."
+        },
+        {
+          "id": "7032",
+          "versions": [
+            0
+          ],
+          "message": "The Service Control Manager tried to take a corrective action (%2) after the unexpected termination of the %3 service, but this action failed with the following error: \r\n%4"
+        },
+        {
+          "id": "7034",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service terminated unexpectedly.  It has done this %2 time(s)."
+        },
+        {
+          "id": "7035",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service was successfully sent a %2 control."
+        },
+        {
+          "id": "7036",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service entered the %2 state."
+        },
+        {
+          "id": "7037",
+          "versions": [
+            0
+          ],
+          "message": "The Service Control Manager encountered an error undoing a configuration change to the %1 service.  The service's %2 is currently in an unpredictable state.  If you do not correct this configuration, you may not be able to restart the %1 service or may encounter other errors.  To ensure that the service is configured properly, use the Services snap-in in Microsoft Management Console (MMC)."
+        },
+        {
+          "id": "7038",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service was unable to log on as %2 with the currently configured password due to the following error: \r\n%3\r\n\r\nTo ensure that the service is configured properly, use the Services snap-in in Microsoft Management Console (MMC)."
+        },
+        {
+          "id": "7039",
+          "versions": [
+            0
+          ],
+          "message": "A service process other than the one launched by the Service Control Manager connected when starting the %1 service.  The Service Control Manager launched process %2 and process %3 connected instead.\r\n\r\n  Note that if this service is configured to start under a debugger, this behavior is expected."
+        },
+        {
+          "id": "7040",
+          "versions": [
+            0
+          ],
+          "message": "The start type of the %1 service was changed from %2 to %3."
+        },
+        {
+          "id": "7041",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service was unable to log on as %2 with the currently configured password due to the following error: \r\nLogon failure: the user has not been granted the requested logon type at this computer.\r\n \r\nService: %1 \r\nDomain and account: %2\r\n \r\nThis service account does not have the required user right \"Log on as a service.\"\r\n \r\nUser Action\r\n \r\nAssign \"Log on as a service\" to the service account on this computer. You can use Local Security Settings (Secpol.msc) to do this. If this computer is a node in a cluster, check that this user right is assigned to the Cluster service account on all nodes in the cluster.\r\n \r\nIf you have already assigned this user right to the service account, and the user right appears to be removed, check with your domain administrator to find out if a Group Policy object associated with this node might be removing the right."
+        },
+        {
+          "id": "7042",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service was successfully sent a %2 control.\r\n\r\n The reason specified was: %3 [%4]\r\n\r\n Comment: %5"
+        },
+        {
+          "id": "7043",
+          "versions": [
+            0
+          ],
+          "message": "The %1 service did not shut down properly after receiving a preshutdown control."
+        },
+        {
+          "id": "7044",
+          "versions": [
+            0
+          ],
+          "message": "The following service is taking more than %2 minutes to start and may have stopped responding: %1\r\n\r\nContact your system administrator or service vendor for approximate startup times for this service.\r\n\r\nIf you think this service might be slowing system response or logon time, talk to your system administrator about whether the service should be disabled until the problem is identified.\r\n\r\nYou may have to restart the computer in safe mode before you can disable the service."
+        },
+        {
+          "id": "7045",
+          "versions": [
+            0
+          ],
+          "message": "A service was installed in the system.\r\n\r\nService Name:  %1\r\nService File Name:  %2\r\nService Type:  %3\r\nService Start Type:  %4\r\nService Account:  %5"
+        },
+        {
+          "id": "7046",
+          "versions": [
+            0
+          ],
+          "message": "The following service has repeatedly stopped responding to service control requests: %1\r\n\r\nContact the service vendor or the system administrator about whether to disable this service until the problem is identified.\r\n\r\nYou may have to restart the computer in safe mode before you can disable the service."
         }
       ]
     }

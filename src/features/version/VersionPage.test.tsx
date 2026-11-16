@@ -45,3 +45,28 @@ it('renders each change as a list item under its explicit category', async () =>
     .toHaveTextContent('Simplifies navigation')
   expect(screen.queryByRole('heading', { name: '[Chore]' })).not.toBeInTheDocument()
 })
+
+it('consolidates the corrected Events release on the page without mutating API history', async () => {
+  const history = [
+    { version: 'v1.6.1', description: '[Fix] - Restores System descriptions; - Preserves scroll [Feature] - Shared keyword search [Improve] - N/A for generic guidance', sourceRevision: 'new-revision', releasedAt: '2026-11-16T11:00:00Z' },
+    { version: 'v1.6.0', description: '[Feature] - Shared keyword search', sourceRevision: 'original-revision', releasedAt: '2026-11-16T09:00:00Z' },
+    { version: 'v1.5.2', description: '[Improve] - Hides unused pools', sourceRevision: null, releasedAt: '2026-11-03T09:00:00Z' },
+  ]
+  vi.mocked(loadVersionHistory).mockResolvedValueOnce(history)
+  render(<VersionPage />)
+  expect(await screen.findByText('v1.6.1')).toBeInTheDocument()
+  expect(screen.queryByText('v1.6.0')).not.toBeInTheDocument()
+  expect(screen.getByText('v1.5.2')).toBeInTheDocument()
+  expect(screen.getAllByText('Shared keyword search')).toHaveLength(1)
+  expect(screen.getByText('Restores System descriptions')).toBeInTheDocument()
+  expect(history.map((release) => release.version)).toEqual(['v1.6.1', 'v1.6.0', 'v1.5.2'])
+})
+
+it('keeps the original Events release visible until the correction release is recorded', async () => {
+  vi.mocked(loadVersionHistory).mockResolvedValueOnce([{
+    version: 'v1.6.0', description: '[Feature] - Shared keyword search',
+    sourceRevision: null, releasedAt: '2026-11-16T09:00:00Z',
+  }])
+  render(<VersionPage />)
+  expect(await screen.findByText('v1.6.0')).toBeInTheDocument()
+})

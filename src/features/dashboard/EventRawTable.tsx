@@ -17,8 +17,7 @@ interface EventRawTableProps {
   onSelectedSeveritiesChange: (severities: EventSeverity[]) => void
   isWidthExpanded: boolean
   onToggleWidth: () => void
-  selectedRowId: string
-  onSelectedRowChange: (rowId: string) => void
+  navigationTarget: { rowId: string } | null
 }
 
 const utcTimestamp = (timestamp: number) =>
@@ -32,6 +31,12 @@ const severityClass = (level = '') => {
 }
 
 const SEVERITIES: EventSeverity[] = ['Info', 'Warn', 'Err']
+const MESSAGE_ORIGINS: Record<string, string> = {
+  rendered: 'Rendered event message',
+  'provider-template': 'Provider template + event data',
+  'event-data': 'Event data (formatted message unavailable)',
+  'raw-xml': 'Raw event XML (formatted message unavailable)',
+}
 
 export function EventRawTable({
   title,
@@ -41,11 +46,12 @@ export function EventRawTable({
   onSelectedSeveritiesChange,
   isWidthExpanded,
   onToggleWidth,
-  selectedRowId,
-  onSelectedRowChange,
+  navigationTarget,
 }: EventRawTableProps) {
+  const selectedRowId = navigationTarget?.rowId ?? ''
   const [loaded, setLoaded] = useState({ rows, limit: PAGE_SIZE })
   const [expandedRowId, setExpandedRowId] = useState('')
+  const [activeRowId, setActiveRowId] = useState('')
   const selectedRef = useRef<HTMLTableRowElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const limit = loaded.rows === rows ? loaded.limit : PAGE_SIZE
@@ -61,11 +67,13 @@ export function EventRawTable({
 
   useEffect(() => {
     setLoaded({ rows, limit: PAGE_SIZE })
+    setActiveRowId('')
     if (scrollRef.current) scrollRef.current.scrollTop = 0
   }, [rows])
 
   useEffect(() => {
     if (!selectedRowId) return
+    setActiveRowId(selectedRowId)
     const index = rows.findIndex((row) => row.id === selectedRowId)
     if (index >= 0) {
       setLoaded((current) => ({
@@ -76,7 +84,7 @@ export function EventRawTable({
         ),
       }))
     }
-  }, [rows, selectedRowId])
+  }, [rows, navigationTarget, selectedRowId])
 
   useEffect(() => {
     if (!selectedRowId || !selectedRowVisible) return
@@ -84,7 +92,7 @@ export function EventRawTable({
       selectedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
     )
     return () => cancelAnimationFrame(frame)
-  }, [selectedRowId, selectedRowVisible, rows])
+  }, [navigationTarget, selectedRowId, selectedRowVisible, rows])
 
   useEffect(() => {
     if (expandedRowId && !rows.some((row) => row.id === expandedRowId)) {
@@ -198,7 +206,7 @@ export function EventRawTable({
           </thead>
           <tbody>
             {visibleRows.map((row) => {
-              const selected = row.id === selectedRowId
+              const selected = row.id === activeRowId
               const expanded = row.id === expandedRowId
               const classes = [
                 selected ? 'is-selected' : '',
@@ -214,7 +222,7 @@ export function EventRawTable({
                   className={classes || undefined}
                   aria-expanded={expanded}
                   onClick={() => {
-                    onSelectedRowChange(row.id)
+                    setActiveRowId(row.id)
                     setExpandedRowId((current) =>
                       current === row.id ? '' : row.id,
                     )
@@ -243,6 +251,30 @@ export function EventRawTable({
                     >
                       {row.values.message || row.raw}
                     </button>
+                    {expanded && (
+                      <div
+                        className="event-record-details"
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        {MESSAGE_ORIGINS[row.values['message-origin']] && (
+                          <span className="event-message__origin">
+                            {MESSAGE_ORIGINS[row.values['message-origin']]}
+                          </span>
+                        )}
+                        {row.values['event-data'] && (
+                          <details>
+                            <summary>Event data</summary>
+                            <pre>{row.values['event-data']}</pre>
+                          </details>
+                        )}
+                        {row.raw && (
+                          <details>
+                            <summary>Raw XML</summary>
+                            <pre>{row.raw}</pre>
+                          </details>
+                        )}
+                      </div>
+                    )}
                   </td>
                 </tr>
               )
