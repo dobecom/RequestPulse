@@ -1,0 +1,74 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import type { LogRow, ParsedLogFile } from '../logs/types'
+import { W3Dashboard } from './W3Dashboard'
+
+vi.mock('./TimelineChart', () => ({ TimelineChart: () => null }))
+
+function row(day: string, value: string, index = 0): LogRow {
+  return {
+    id: `${day}:${index}`,
+    kind: 'w3svc',
+    sourceName: 'synthetic.log',
+    sourceLine: index + 1,
+    timestamp: Date.parse(`${day}T00:00:00Z`),
+    utcDay: day,
+    values: { 'time-taken': value, 'sc-status': '200' },
+    raw: '',
+  }
+}
+
+function file(rows: LogRow[]): ParsedLogFile {
+  return {
+    id: 'synthetic', name: 'synthetic.log', kind: 'w3svc',
+    fields: ['time-taken', 'sc-status'], rows, warnings: [], size: 0,
+  }
+}
+
+function stat(label: string) {
+  return within(screen.getByText(label).closest('article')!)
+}
+
+describe('W3Dashboard timing statistics', () => {
+  it('switches to a large UTC day and recalculates statistics after filtering', () => {
+    const largeDay = Array.from({ length: 400_000 }, (_, index) =>
+      row('2026-11-27', index % 2 ? '3' : '1', index),
+    )
+    largeDay[largeDay.length - 1].values['time-taken'] = '9'
+    render(<W3Dashboard files={[file([row('2026-11-26', '7'), ...largeDay])]} />)
+
+    expect(stat('Maximum time-taken').getByText('7 ms')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '2026-11-27' }))
+    expect(stat('Matching requests').getByText((400_000).toLocaleString())).toBeInTheDocument()
+    expect(stat('Average time-taken').getByText('2 ms')).toBeInTheDocument()
+    expect(stat('Maximum time-taken').getByText('9 ms')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Minimum time taken' }), {
+      target: { value: '5' },
+    })
+    expect(stat('Matching requests').getByText('1')).toBeInTheDocument()
+    expect(stat('Average time-taken').getByText('9 ms')).toBeInTheDocument()
+    expect(stat('Maximum time-taken').getByText('9 ms')).toBeInTheDocument()
+  })
+
+  it('ignores non-finite timing values and shows no statistics for empty matches', () => {
+    const values = ['0', '10', '21', '-', 'Infinity']
+    render(<W3Dashboard files={[file(values.map((value, index) =>
+      row('2026-11-27', value, index),
+    ))]} />)
+
+    expect(stat('Average time-taken').getByText('10 ms')).toBeInTheDocument()
+    expect(stat('Maximum time-taken').getByText('21 ms')).toBeInTheDocument()
+    fireEvent.change(screen.getByPlaceholderText('/api/orders'), {
+      target: { value: '/not-present' },
+    })
+    expect(stat('Average time-taken').getByText('\u2014')).toBeInTheDocument()
+    expect(stat('Maximum time-taken').getByText('\u2014')).toBeInTheDocument()
+  })
+
+  it('shows no statistics when every timing value is invalid', () => {
+    render(<W3Dashboard files={[file([row('2026-11-27', '-')])]} />)
+    expect(stat('Average time-taken').getByText('\u2014')).toBeInTheDocument()
+    expect(stat('Maximum time-taken').getByText('\u2014')).toBeInTheDocument()
+  })
+})

@@ -57,19 +57,21 @@ export function W3Dashboard({ files }: W3DashboardProps) {
     () => aggregateTimeline(filteredRows, true, timelineDomain),
     [filteredRows, timelineDomain],
   )
-  const average = useMemo(() => {
-    const values = filteredRows
-      .map((row) => Number(row.values['time-taken']))
-      .filter(Number.isFinite)
-    return values.length
-      ? `${Math.round(values.reduce((sum, value) => sum + value, 0) / values.length).toLocaleString()} ms`
-      : '—'
-  }, [filteredRows])
-  const slowest = useMemo(() => {
-    const values = filteredRows
-      .map((row) => Number(row.values['time-taken']))
-      .filter(Number.isFinite)
-    return values.length ? `${Math.max(...values).toLocaleString()} ms` : '—'
+  const { average, slowest } = useMemo(() => {
+    let count = 0
+    let total = 0
+    let maximum = -Infinity
+    for (const row of filteredRows) {
+      const value = Number(row.values['time-taken'])
+      if (!Number.isFinite(value)) continue
+      count += 1
+      total += value
+      maximum = Math.max(maximum, value)
+    }
+    return {
+      average: count ? `${Math.round(total / count).toLocaleString()} ms` : '—',
+      slowest: count ? `${maximum.toLocaleString()} ms` : '—',
+    }
   }, [filteredRows])
 
   if (!activeFile) {
