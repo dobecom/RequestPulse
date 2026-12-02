@@ -1,4 +1,4 @@
 {
-  "version": "v1.6.2",
-  "description": "[Fix] - Prevents W3SVC dashboards from crashing when selecting days with hundreds of thousands of requests; [Improve] - Calculates average and maximum request times in one pass without temporary timing arrays."
+  "version": "v1.6.3",
+  "description": "[Improve] - Sets application HTML caching to 12 hours while retaining long-lived versioned assets and non-stored version history."
 }

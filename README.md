@@ -149,6 +149,12 @@ docker run --rm -p 3001:80 requestpulse
 
 Open `http://localhost:3001`. The container health endpoint is `/healthz`.
 
+Application HTML (including SPA fallback routes) is cached for 12 hours
+(`max-age=43200`). Hashed assets retain their 365-day immutable cache, while
+`/version` remains `private, no-store`. Existing open tabs do not automatically
+reload when a release is deployed; cached HTML may use the previous release
+until it is revalidated.
+
 ## Log recognition
 
 - W3SVC: an active `#Fields:` header must include `cs-uri-stem` and `time-taken`.
