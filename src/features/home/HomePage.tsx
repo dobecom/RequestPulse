@@ -92,7 +92,7 @@ export function HomePage({
         <DropZone
           kind="w3svc"
           title="Drop W3SVC logs"
-          description="Validated by dynamic #Fields containing cs-uri-stem and time-taken."
+          description="W3C (#Fields with cs-uri-stem and time-taken), IIS and NCSA log formats are detected automatically and shown in W3C layout."
           accent="blue"
           busy={busy}
           onFiles={onFiles}
@@ -233,7 +233,9 @@ export function HomePage({
                   <strong>{file.name}</strong>
                   <span>
                     {file.kind === 'w3svc'
-                      ? 'W3SVC'
+                      ? file.sourceFormat === 'iis' || file.sourceFormat === 'ncsa'
+                        ? `W3SVC (${file.sourceFormat === 'iis' ? 'IIS' : 'NCSA'} → W3C)`
+                        : 'W3SVC'
                       : file.kind === 'httperr'
                         ? 'HTTPERR'
                         : file.kind === 'freb'

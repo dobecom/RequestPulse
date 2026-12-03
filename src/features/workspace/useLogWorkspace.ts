@@ -9,7 +9,7 @@ import {
   supportsFileHandlePersistence,
   writeRememberFilesPreference,
 } from '../../services/fileHandleStore'
-import { parseBrowserFile } from '../logs/parsers'
+import { loadLogWindow, parseBrowserFile } from '../logs/parsers'
 import type {
   LogInputKind,
   ParsedLogFile,
@@ -370,6 +370,31 @@ export function useLogWorkspace() {
     await clearRememberedFileHandles()
   }, [])
 
+  const loadLogRange = useCallback(
+    async (id: string, start: number, end: number) => {
+      const target = files.find((file) => file.id === id)
+      if (!target) return
+      setIsParsing(true)
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 0))
+      try {
+        const updated = await loadLogWindow(target, start, end)
+        setFiles((current) => current.map((file) => (file.id === id ? updated : file)))
+        setFailures([])
+      } catch (error) {
+        setFailures([
+          {
+            fileName: target.name,
+            message:
+              error instanceof Error ? error.message : 'The selected range could not be loaded.',
+          },
+        ])
+      } finally {
+        setIsParsing(false)
+      }
+    },
+    [files],
+  )
+
   const clearFailures = useCallback(() => setFailures([]), [])
   const w3Files = useMemo(() => files.filter((file) => file.kind === 'w3svc'), [files])
   const httpErrFiles = useMemo(
@@ -415,6 +440,7 @@ export function useLogWorkspace() {
     pickFiles,
     removeFile,
     removeAllFiles,
+    loadLogRange,
     clearFailures,
     changeRememberFiles,
     restoreRememberedFiles,

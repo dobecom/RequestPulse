@@ -75,7 +75,8 @@ an API.
   authentication, ASP.NET, session, error-detail, cookie, and tracing settings
 - Synthetic applicationHost.config and web.config previews when no uploaded
   configuration files are available
-- Dynamic `#Fields` parsing with strict format validation and UTC timestamps
+- Dynamic `#Fields` parsing with strict format validation and UTC timestamps;
+  IIS and NCSA log formats normalized to W3C fields
 - W3SVC per-file, per-UTC-day dashboards with request count and average
   `time-taken` timelines
 - HTTPERR hourly-file merging by UTC day with a dynamic count timeline
@@ -158,6 +159,22 @@ until it is revalidated.
 ## Log recognition
 
 - W3SVC: an active `#Fields:` header must include `cs-uri-stem` and `time-taken`.
+  Header-less IIS log format (comma-separated, local server clock) and NCSA
+  common log format (`[dd/Mon/yyyy:HH:mm:ss +zzzz]`) files are also detected
+  and reordered into W3C fields (`date`, `time`, `s-sitename`, `s-computername`,
+  `s-ip`, `cs-method`, `cs-uri-stem`, `cs-uri-query`, `cs-version`, `cs-username`,
+  `c-ip`, `sc-status`, `sc-win32-status`, `sc-bytes`, `cs-bytes`, `time-taken`;
+  only the fields the source format records). NCSA offsets are converted to UTC;
+  IIS format has no offset, so its recorded clock is shown as-is on the UTC axis.
+  NCSA records no `time-taken`. Original lines stay available as raw rows.
+  Text logs are read in streamed chunks because `Blob.text()` silently returns an
+  empty string above roughly 512 MB. To protect browser memory (~675 B per parsed
+  row) at most 2,000,000 rows are held in detail. For larger files the first pass
+  still scans every line (a 1.17 GB / 8.4M-line NCSA log takes about 20 s) and
+  builds an hourly UTC overview (request, 4xx and 5xx counts plus byte offsets).
+  W3SVC then shows that whole-file chart and lets you pick a UTC hour range; the
+  range is re-read with `File.slice` and replaces the detail rows. HTTPERR keeps
+  the first 2,000,000 rows with a row-limit warning.
 - HTTPERR: an active `#Fields:` header must include `s-reason` and `s-queuename`.
 - IIS configuration: `applicationHost.config` and `web.config` must contain a
   valid XML `<configuration>` root.

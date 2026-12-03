@@ -51,6 +51,60 @@ describe('W3Dashboard timing statistics', () => {
     expect(stat('Maximum time-taken').getByText('9 ms')).toBeInTheDocument()
   })
 
+  it('explains NCSA normalization and shows no timing statistics', () => {
+    const ncsa = row('2026-11-27', '')
+    delete ncsa.values['time-taken']
+    render(<W3Dashboard files={[{ ...file([ncsa]), sourceFormat: 'ncsa', truncated: { loaded: 1, total: 5 } }]} />)
+
+    expect(screen.getByRole('note')).toHaveTextContent(/NCSA common log format.*UTC/)
+    expect(screen.getByRole('alert')).toHaveTextContent(/only the first 1 of 5 requests/)
+    expect(stat('Average time-taken').getByText('—')).toBeInTheDocument()
+  })
+
+  it('shows the whole-file overview and loads a selected UTC range', () => {
+    const start = Date.parse('2026-11-27T00:00:00Z')
+    const bucket = (hours: number, count: number) => ({
+      start: start + hours * 3_600_000,
+      count,
+      clientErrors: 0,
+      serverErrors: 0,
+      firstByte: 0,
+      endByte: 0,
+      firstLine: 1,
+    })
+    const onLoadRange = vi.fn()
+    render(
+      <W3Dashboard
+        onLoadRange={onLoadRange}
+        files={[
+          {
+            ...file([row('2026-11-27', '1')]),
+            truncated: { loaded: 1, total: 9 },
+            source: new File([''], 'synthetic.log'),
+            overview: {
+              totalRows: 9,
+              rowLimit: 5,
+              window: { start, end: start + 1 },
+              buckets: [bucket(0, 1), bucket(1, 3), bucket(2, 5)],
+            },
+          },
+        ]}
+      />,
+    )
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/1 of 9 requests are loaded in detail/)
+    fireEvent.change(screen.getByLabelText('To (UTC hour, inclusive)'), { target: { value: '2' } })
+    expect(screen.getByText(/9 requests selected · only the first 5 will load/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('From (UTC hour)'), { target: { value: '1' } })
+    expect(screen.getByText(/8 requests selected/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Load selected range' }))
+    expect(onLoadRange).toHaveBeenCalledWith(
+      'synthetic',
+      start + 3_600_000,
+      start + 3 * 3_600_000,
+    )
+  })
+
   it('ignores non-finite timing values and shows no statistics for empty matches', () => {
     const values = ['0', '10', '21', '-', 'Infinity']
     render(<W3Dashboard files={[file(values.map((value, index) =>

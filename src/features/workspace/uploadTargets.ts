@@ -28,7 +28,7 @@ export const UPLOAD_TARGETS: Record<UploadTab, UploadTarget> = {
     scope: {
       accepts: ['w3svc'],
       guidance:
-        'Add W3SVC (IIS access) log files here: .log or .txt files that contain a #Fields directive.',
+        'Add W3SVC (IIS access) log files here: .log or .txt files in W3C (with a #Fields directive), IIS or NCSA format.',
     },
   },
   httperr: {

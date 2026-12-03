@@ -21,6 +21,7 @@ import {
 } from '../logs/httpErrReasonGuidance'
 import type { ParsedLogFile } from '../logs/types'
 import { HttpErrFilterPanel } from './FilterPanel'
+import { RowLimitNotice } from './RowLimitNotice'
 import { RawLogTable } from './RawLogTable'
 import { TimelineChart } from './TimelineChart'
 
@@ -58,10 +59,11 @@ export function HttpErrDashboard({ files }: HttpErrDashboardProps) {
     () => filterHttpErrRows(scopedRows, filters),
     [filters, scopedRows],
   )
-  const fields = useMemo(
-    () => [...new Set(scopedRows.flatMap((row) => Object.keys(row.values)))],
-    [scopedRows],
-  )
+  const fields = useMemo(() => {
+    const seen = new Set<string>()
+    for (const row of scopedRows) for (const key in row.values) seen.add(key)
+    return [...seen]
+  }, [scopedRows])
   const timelineDomain = useMemo(
     () => timelineDomainForDay(activeDay, filters.dateRange),
     [activeDay, filters.dateRange],
@@ -110,6 +112,8 @@ export function HttpErrDashboard({ files }: HttpErrDashboardProps) {
           ))}
         </div>
       </section>
+
+      <RowLimitNotice files={files} />
 
       <div className="stat-grid">
         <StatCard

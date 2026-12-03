@@ -1,5 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { detectLogKind, parseBrowserFile, parseLogText } from './parsers'
+import {
+  detectLogKind,
+  loadLogWindow,
+  parseBrowserFile,
+  parseLogStream,
+  parseLogText,
+} from './parsers'
+
+/** Fake File whose stream splits the bytes into odd-sized chunks; slice() keeps that behavior. */
+function fakeFile(name: string, text: string, chunkSize = 37): File {
+  const make = (data: Uint8Array) => ({
+    size: data.length,
+    stream: () =>
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          for (let i = 0; i < data.length; i += chunkSize) {
+            controller.enqueue(data.slice(i, i + chunkSize))
+          }
+          controller.close()
+        },
+      }),
+    slice: (start?: number, end?: number) => make(data.slice(start, end)),
+  })
+  return { name, ...make(new TextEncoder().encode(text)) } as unknown as File
+}
 
 const w3Text = `#Software: Microsoft Internet Information Services 10.0
 #Version: 1.0
@@ -46,6 +70,136 @@ describe('log parser', () => {
       utcDay: '2026-09-03',
     })
     expect(parsed.rows[0].values['s-reason']).toBe('QueueFull')
+  })
+
+  it('normalizes IIS log format into W3C fields without changing the clock', () => {
+    const text = [
+      '::1, -, 12/3/2026, 14:19:45, W3SVC4, surfacehr, ::1, 1432, 736, 1770, 200, 0, GET, /Home/Contact, -,',
+      '10.0.29.16, -, 12/3/2026, 14:20:49, W3SVC4, surfacehr, 10.0.29.16, 9, 397, 5815, 200, 0, GET, /bundles/x, v=a,b,',
+      'broken line',
+    ].join('\r\n')
+    const parsed = parseLogText(text, 'u_in261203.log', text.length, 'w3svc')
+    expect(parsed.kind).toBe('w3svc')
+    expect(parsed.sourceFormat).toBe('iis')
+    expect(parsed.rows).toHaveLength(2)
+    expect(parsed.warnings).toHaveLength(1)
+    expect(parsed.rows[0].timestamp).toBe(Date.parse('2026-12-03T14:19:45Z'))
+    expect(parsed.rows[0].values).toMatchObject({
+      date: '2026-12-03',
+      time: '14:19:45',
+      'c-ip': '::1',
+      's-sitename': 'W3SVC4',
+      'time-taken': '1432',
+      'cs-bytes': '736',
+      'sc-bytes': '1770',
+      'sc-status': '200',
+      'cs-uri-stem': '/Home/Contact',
+    })
+    expect(parsed.rows[1].values['cs-uri-query']).toBe('v=a,b')
+    expect(parsed.rows[0].raw).toContain('W3SVC4')
+  })
+
+  it('normalizes NCSA log format and converts its offset to UTC', () => {
+    const text = [
+      '109.1.1.1 - NACF\\PC$ [28/Nov/2026:00:00:00 +0900] "POST /svc/Core.svc?wsdl HTTP/1.1" 200 709',
+      '10.0.0.2 - - [03/Dec/2026:14:24:49 -0500] "-" 408 -',
+    ].join('\n')
+    const parsed = parseLogText(text, 'u_nc261128.log')
+    expect(parsed.sourceFormat).toBe('ncsa')
+    expect(parsed.rows[0].timestamp).toBe(Date.parse('2026-11-27T15:00:00Z'))
+    expect(parsed.rows[0].utcDay).toBe('2026-11-27')
+    expect(parsed.rows[0].values).toMatchObject({
+      'cs-method': 'POST',
+      'cs-uri-stem': '/svc/Core.svc',
+      'cs-uri-query': 'wsdl',
+      'cs-version': 'HTTP/1.1',
+      'cs-username': 'NACF\\PC$',
+      'sc-bytes': '709',
+    })
+    expect(parsed.fields).not.toContain('time-taken')
+    expect(parsed.rows[1].timestamp).toBe(Date.parse('2026-12-03T19:24:49Z'))
+    expect(parsed.rows[1].values['cs-method']).toBe('-')
+  })
+
+  it('rejects IIS and NCSA files in the HTTPERR drop zone', () => {
+    const text = '10.0.29.16 - - [03/Dec/2026:14:24:45 +0900] "GET / HTTP/1.1" 200 605'
+    expect(() => parseLogText(text, 'u_nc.log', 1, 'httperr')).toThrow(/NCSA format/)
+  })
+
+  it('streams large logs in chunks and keeps only the first rows past the limit', async () => {
+    const lines = Array.from(
+      { length: 10 },
+      (_, i) => `10.0.0.${i} - - [01/Dec/2026:00:00:0${i} +0900] "GET /p${i} HTTP/1.1" 200 5`,
+    )
+    const file = fakeFile('big.log', lines.join('\r\n'))
+
+    const parsed = await parseLogStream(file, 'w3svc', 4)
+
+    expect(parsed.rows).toHaveLength(4)
+    expect(parsed.rows[3].values['cs-uri-stem']).toBe('/p3')
+    expect(parsed.rows[3].raw).toBe(lines[3])
+    expect(parsed.truncated).toEqual({ loaded: 4, total: 10 })
+    expect(parsed.overview?.totalRows).toBe(10)
+    expect(parsed.warnings.join(' ')).toMatch(/4 of 10 requests/)
+  })
+
+  it('summarizes the whole file per UTC hour and loads another range on demand', async () => {
+    const lines = [
+      '10.0.0.1 - - [01/Dec/2026:10:00:00 +0000] "GET /a HTTP/1.1" 200 5',
+      '10.0.0.2 - - [01/Dec/2026:10:30:00 +0000] "GET /b HTTP/1.1" 404 5',
+      '10.0.0.3 - - [01/Dec/2026:11:00:00 +0000] "GET /c HTTP/1.1" 200 5',
+      '10.0.0.4 - 홍길동 [01/Dec/2026:11:30:00 +0000] "GET /d HTTP/1.1" 500 5',
+      '10.0.0.5 - - [01/Dec/2026:12:00:00 +0000] "GET /e HTTP/1.1" 200 5',
+      '10.0.0.6 - - [01/Dec/2026:12:30:00 +0000] "GET /f HTTP/1.1" 200 5',
+    ]
+    const hour = 3_600_000
+    const ten = Date.parse('2026-12-01T10:00:00Z')
+
+    const parsed = await parseLogStream(fakeFile('u_nc.log', lines.join('\n')), 'w3svc', 2)
+
+    expect(parsed.rows.map((row) => row.raw)).toEqual(lines.slice(0, 2))
+    expect(parsed.overview?.buckets.map((bucket) => bucket.count)).toEqual([2, 2, 2])
+    expect(parsed.overview?.buckets[0]).toMatchObject({ clientErrors: 1, serverErrors: 0 })
+    expect(parsed.overview?.buckets[1]).toMatchObject({ clientErrors: 0, serverErrors: 1 })
+    expect(parsed.overview?.window).toEqual({ start: ten, end: ten + 30 * 60_000 + 1 })
+
+    // Byte offsets stay exact across multi-byte characters and odd chunk sizes.
+    const loaded = await loadLogWindow(parsed, ten + hour, ten + 2 * hour)
+    expect(loaded.id).toBe(parsed.id)
+    expect(loaded.rows.map((row) => row.raw)).toEqual(lines.slice(2, 4))
+    expect(loaded.rows.map((row) => row.sourceLine)).toEqual([3, 4])
+    expect(loaded.rows[1].values['cs-username']).toBe('홍길동')
+    expect(loaded.truncated).toEqual({ loaded: 2, total: 6 })
+    expect(loaded.overview?.window).toEqual({ start: ten + hour, end: ten + 2 * hour })
+    expect(loaded.source).toBe(parsed.source)
+
+    const capped = await loadLogWindow(loaded, ten + hour, ten + 3 * hour)
+    expect(capped.rows.map((row) => row.raw)).toEqual(lines.slice(2, 4))
+    expect(capped.overview?.window.end).toBe(Date.parse('2026-12-01T11:30:00Z') + 1)
+  })
+
+  it('reloads a W3C range using the #Fields header that was active there', async () => {
+    const text = [
+      '#Fields: date time cs-uri-stem sc-status time-taken',
+      '2026-12-01 10:00:01 /a 200 5',
+      '2026-12-01 10:10:00 /b 200 6',
+      '2026-12-01 11:00:00 /c 503 7',
+      '#Fields: date time cs-uri-stem time-taken sc-status',
+      '2026-12-01 12:00:00 /d 8 200',
+      '2026-12-01 12:05:00 /e 9 500',
+    ].join('\n')
+    const parsed = await parseLogStream(fakeFile('u_ex.log', text), 'w3svc', 2)
+    expect(parsed.overview?.buckets.map((bucket) => bucket.serverErrors)).toEqual([0, 1, 1])
+
+    const loaded = await loadLogWindow(
+      parsed,
+      Date.parse('2026-12-01T12:00:00Z'),
+      Date.parse('2026-12-01T13:00:00Z'),
+    )
+    expect(loaded.rows.map((row) => row.values['cs-uri-stem'])).toEqual(['/d', '/e'])
+    expect(loaded.rows[1].values).toMatchObject({ 'time-taken': '9', 'sc-status': '500' })
+    expect(loaded.rows[1].sourceLine).toBe(7)
+    expect(loaded.sourceFormat).toBe('w3c')
   })
 
   it('rejects a log in the wrong dedicated drop zone', () => {

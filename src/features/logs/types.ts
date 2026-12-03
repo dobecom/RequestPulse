@@ -4,6 +4,7 @@ export type EventLogKind = 'event-application' | 'event-system'
 export type ConfigKind = 'config-applicationhost' | 'config-web'
 export type LogKind = 'w3svc' | 'httperr' | 'freb' | EventLogKind | ConfigKind
 export type LogInputKind = LogKind | 'eventlog' | 'config'
+export type SourceFormat = 'w3c' | 'iis' | 'ncsa'
 
 export type FrebPipelineStageId =
   | 'receive'
@@ -114,6 +115,28 @@ export interface LogRow {
   raw: string
 }
 
+export interface LogOverviewBucket {
+  /** UTC hour start (epoch ms). */
+  start: number
+  count: number
+  clientErrors: number
+  serverErrors: number
+  /** Byte range and first line number of this hour's rows inside the source file. */
+  firstByte: number
+  endByte: number
+  firstLine: number
+  /** `#Fields` directive active at the first row (W3C files only). */
+  fieldsLine?: string
+}
+
+export interface LogOverview {
+  totalRows: number
+  buckets: LogOverviewBucket[]
+  /** UTC range [start, end) covered by the rows currently loaded in detail. */
+  window: { start: number; end: number }
+  rowLimit: number
+}
+
 export interface ParsedLogFile {
   id: string
   name: string
@@ -122,6 +145,14 @@ export interface ParsedLogFile {
   rows: LogRow[]
   warnings: string[]
   size: number
+  /** Original IIS logging format of a W3SVC file; non-W3C rows are normalized to W3C fields. */
+  sourceFormat?: SourceFormat
+  /** Set when only part of the file is loaded in detail; counts are data rows. */
+  truncated?: { loaded: number; total: number }
+  /** Whole-file hourly summary, present when the file exceeds the detail row limit. */
+  overview?: LogOverview
+  /** Original file, kept so another time range can be loaded on demand. */
+  source?: File
   config?: ParsedConfigData
   freb?: ParsedFrebData
 }

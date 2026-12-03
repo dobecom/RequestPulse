@@ -1,4 +1,4 @@
 {
-  "version": "v1.6.3",
-  "description": "[Improve] - Sets application HTML caching to 12 hours while retaining long-lived versioned assets and non-stored version history."
+  "version": "v1.7.0",
+  "description": "[Feature] - Parses IIS and NCSA service logs in W3SVC by normalizing them to the W3C layout; - Shows an hourly UTC overview of very large logs and loads a selected UTC hour range on demand without uploading evidence; [Fix] - Fixes the not-recognized error for logs larger than 512 MB by reading files in streamed chunks"
 }

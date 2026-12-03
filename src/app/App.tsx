@@ -215,7 +215,7 @@ export function App() {
         {tab === 'freb' && !frebCount && renderSampleNotice('freb')}
         <Suspense fallback={<div className="dashboard-loading">Loading dashboard…</div>}>
           {tab === 'w3svc' && (
-            <W3Dashboard files={displayedW3Files} />
+            <W3Dashboard files={displayedW3Files} onLoadRange={workspace.loadLogRange} />
           )}
           {tab === 'httperr' && (
             <HttpErrDashboard files={displayedHttpErrFiles} />

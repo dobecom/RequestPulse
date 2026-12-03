@@ -835,6 +835,38 @@ main {
   font-size: 11px !important;
 }
 
+.source-format-note {
+  margin: 0;
+  padding: 10px 14px;
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.large-log-panel .source-format-note {
+  margin-top: 12px;
+}
+
+.chart-container--short {
+  height: 240px;
+}
+
+.large-log-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin-top: 12px;
+}
+
+.large-log-controls__count {
+  align-self: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .empty-files {
   margin-top: 18px;
   padding: 28px;

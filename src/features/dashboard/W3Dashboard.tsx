@@ -9,15 +9,19 @@ import {
   timelineDomainForDay,
 } from '../logs/filtering'
 import type { ParsedLogFile } from '../logs/types'
+import { SOURCE_FORMAT_NOTES } from '../logs/legacyIisFormats'
+import { LargeLogPanel } from './LargeLogPanel'
+import { RowLimitNotice } from './RowLimitNotice'
 import { W3FilterPanel } from './FilterPanel'
 import { RawLogTable } from './RawLogTable'
 import { TimelineChart } from './TimelineChart'
 
 interface W3DashboardProps {
   files: ParsedLogFile[]
+  onLoadRange?: (fileId: string, start: number, end: number) => void
 }
 
-export function W3Dashboard({ files }: W3DashboardProps) {
+export function W3Dashboard({ files, onLoadRange }: W3DashboardProps) {
   const [selectedFileId, setSelectedFileId] = useState('')
   const activeFile = files.find((file) => file.id === selectedFileId) ?? files[0]
   const days = useMemo(
@@ -45,10 +49,11 @@ export function W3Dashboard({ files }: W3DashboardProps) {
     () => filterW3Rows(scopedRows, filters),
     [filters, scopedRows],
   )
-  const fields = useMemo(
-    () => [...new Set(scopedRows.flatMap((row) => Object.keys(row.values)))],
-    [scopedRows],
-  )
+  const fields = useMemo(() => {
+    const seen = new Set<string>()
+    for (const row of scopedRows) for (const key in row.values) seen.add(key)
+    return [...seen]
+  }, [scopedRows])
   const timelineDomain = useMemo(
     () => timelineDomainForDay(activeDay, filters.dateRange),
     [activeDay, filters.dateRange],
@@ -118,6 +123,22 @@ export function W3Dashboard({ files }: W3DashboardProps) {
           ))}
         </div>
       </section>
+
+      {activeFile.sourceFormat === 'iis' || activeFile.sourceFormat === 'ncsa' ? (
+        <p className="source-format-note" role="note">
+          {SOURCE_FORMAT_NOTES[activeFile.sourceFormat]}
+        </p>
+      ) : null}
+
+      {activeFile.overview ? (
+        <LargeLogPanel
+          key={`${activeFile.id}:${activeFile.overview.window.start}:${activeFile.overview.window.end}`}
+          file={activeFile}
+          onLoadRange={onLoadRange}
+        />
+      ) : (
+        <RowLimitNotice files={[activeFile]} />
+      )}
 
       <div className="stat-grid">
         <StatCard
