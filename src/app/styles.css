@@ -283,7 +283,7 @@ main {
 .hero {
   min-height: 210px;
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.7fr);
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 280px);
   align-items: center;
   gap: 40px;
   overflow: hidden;
@@ -324,95 +324,42 @@ main {
   line-height: 1.6;
 }
 
-.hero__signal {
-  height: 90px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  transform: skewX(-7deg);
-}
-
-.hero__aside {
+.folder-drop {
   display: grid;
+  align-content: center;
   justify-items: center;
-  gap: 14px;
-}
-
-.visitor-counts {
-  width: min(100%, 300px);
-  padding: 12px 17px;
-  border: 1px solid rgba(255, 255, 255, 0.26);
+  gap: 10px;
+  width: 100%;
+  aspect-ratio: 14 / 13;
+  padding: 18px;
+  text-align: center;
+  border: 1px dashed rgba(255, 255, 255, 0.65);
   border-radius: 14px;
   background: rgba(5, 41, 70, 0.28);
-  backdrop-filter: blur(8px);
 }
 
-.visitor-counts__title {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  font-weight: 600;
+.folder-drop.is-over {
+  background: rgba(5, 41, 70, 0.55);
+  border-style: solid;
 }
 
-.visitor-counts__metrics {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  margin-top: 8px;
+.folder-drop h2 {
+  margin: 0;
+  font-size: 20px;
 }
 
-.visitor-counts__metrics > div {
-  padding-right: 12px;
-  border-right: 1px solid rgba(255, 255, 255, 0.18);
+.folder-drop p {
+  font-size: 13px;
+  line-height: 1.45;
 }
 
-.visitor-counts__metrics > div:last-child {
-  padding-right: 0;
-  border-right: 0;
-}
-
-.visitor-counts__metrics span,
-.visitor-counts__metrics strong {
-  display: block;
-}
-
-.visitor-counts__metrics span {
-  color: rgba(255, 255, 255, 0.7);
+.folder-drop small {
+  color: rgba(255, 255, 255, 0.8);
   font-size: 11px;
 }
 
-.visitor-counts__metrics strong {
-  margin-top: 2px;
-  font-size: 24px;
-  font-variant-numeric: tabular-nums;
-}
-
-.hero__signal span {
-  width: clamp(12px, 2vw, 24px);
-  border-radius: 8px;
-  background: linear-gradient(to top, rgba(255, 255, 255, 0.3), white);
-  box-shadow: 0 0 24px rgba(255, 255, 255, 0.18);
-}
-
-.hero__signal span:nth-child(1),
-.hero__signal span:nth-child(7) {
-  height: 20px;
-}
-
-.hero__signal span:nth-child(2),
-.hero__signal span:nth-child(6) {
-  height: 40px;
-}
-
-.hero__signal span:nth-child(3),
-.hero__signal span:nth-child(5) {
-  height: 65px;
-}
-
-.hero__signal span:nth-child(4) {
-  height: 90px;
+.folder-drop .button--secondary {
+  color: var(--blue);
 }
 
 .drop-grid {
@@ -423,12 +370,12 @@ main {
 
 .drop-zone {
   position: relative;
-  min-height: 245px;
+  min-height: 225px;
   display: grid;
   grid-template-columns: auto 1fr;
   align-content: center;
   gap: 18px 20px;
-  padding: clamp(26px, 4vw, 46px);
+  padding: calc(clamp(26px, 4vw, 46px) - 10px) clamp(26px, 4vw, 46px);
   border: 1px dashed #b5b9bd;
   border-radius: var(--radius);
   background: var(--surface);
@@ -2531,7 +2478,8 @@ tbody tr.is-selected td {
 }
 
 .app-footer {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -2540,6 +2488,24 @@ tbody tr.is-selected td {
   border-top: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.78);
   font-size: 12px;
+}
+
+.app-footer > span:last-child {
+  text-align: right;
+}
+
+.visitor-counts,
+.visitor-counts > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.visitor-counts {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 .app-footer a {
@@ -2702,14 +2668,6 @@ tbody tr.is-selected td {
 }
 
 @media (max-width: 1100px) {
-  .hero {
-    grid-template-columns: 1fr;
-  }
-
-  .hero__signal {
-    display: none;
-  }
-
   .scope-bar {
     grid-template-columns: 1fr 1fr;
   }
@@ -2799,8 +2757,14 @@ tbody tr.is-selected td {
   }
 
   .hero {
+    grid-template-columns: minmax(0, 1fr);
     min-height: 0;
     padding: 26px 24px;
+  }
+
+  .folder-drop {
+    max-width: 280px;
+    justify-self: center;
   }
 
   .hero h1 {
@@ -2945,7 +2909,12 @@ tbody tr.is-selected td {
   }
 
   .app-footer {
-    align-items: flex-start;
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .app-footer > span:last-child {
+    text-align: center;
   }
 }

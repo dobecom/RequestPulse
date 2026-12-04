@@ -16,12 +16,7 @@ import type {
   ParseFailure,
 } from '../logs/types'
 import { describeKind, type UploadScope } from './uploadTargets'
-
-interface FileCandidate {
-  file: File
-  handle?: FileSystemFileHandle
-  rememberedId?: string
-}
+import { captureFolderDrop, folderCandidates, type FileCandidate, type FolderCandidate } from './folderImport'
 
 const PROTECTED_SYSTEM_FOLDER_MESSAGE =
   'Files cannot be opened directly from protected system folders such as C:\\Windows\\System32. Copy the files to another location, such as Documents, and try opening them again.'
@@ -46,47 +41,56 @@ export function useLogWorkspace() {
   const handlesByFileId = useRef(new Map<string, FileSystemFileHandle>())
   const rememberedHandlesRef = useRef<RememberedFileHandle[]>([])
   const scannedRememberedFiles = useRef(false)
+  const parsingRef = useRef(false)
 
   const addCandidates = useCallback(async (
-    candidates: FileCandidate[],
+    candidates: FileCandidate[] | AsyncIterable<FolderCandidate>,
     expected?: LogInputKind,
     scope?: UploadScope,
   ) => {
-    if (!candidates.length) return
+    if (parsingRef.current || (Array.isArray(candidates) && !candidates.length)) return
+    parsingRef.current = true
     setIsParsing(true)
     await new Promise<void>((resolve) => window.setTimeout(resolve, 0))
     try {
-      const results = await Promise.allSettled(
-        candidates.map(async ({ file, handle, rememberedId }) => ({
-          parsed: await parseBrowserFile(file, expected),
-          handle,
-          rememberedId,
-        })),
-      )
-
       const accepted: ParsedLogFile[] = []
-      const remembered: Promise<void>[] = []
+      const remembered: Array<() => Promise<void>> = []
       const rejected: ParseFailure[] = []
-      results.forEach((result, index) => {
-        if (result.status === 'fulfilled') {
-          const { parsed, handle, rememberedId } = result.value
+      try {
+        for await (const candidate of candidates) {
+          if ('fileName' in candidate) {
+            rejected.push(candidate)
+            continue
+          }
+          const { file, handle, rememberedId } = candidate
+          let parsed: ParsedLogFile
+          try {
+            parsed = await parseBrowserFile(file, expected)
+          } catch (error) {
+            rejected.push({
+              fileName: file.name,
+              message: error instanceof Error ? error.message : 'The file could not be parsed.',
+              guidance: scope?.guidance,
+            })
+            continue
+          }
           if (scope && !scope.accepts.includes(parsed.kind)) {
             rejected.push({
-              fileName: candidates[index].file.name,
+              fileName: file.name,
               message: `This is ${describeKind(parsed.kind)}, which this page does not accept.`,
               guidance: scope.guidance,
             })
-            return
+            continue
           }
           accepted.push(parsed)
           if (handle) {
             handlesByFileId.current.set(parsed.id, handle)
             if (rememberedId && rememberedId !== parsed.id) {
-              remembered.push(deleteRememberedFileHandle(rememberedId))
+              remembered.push(() => deleteRememberedFileHandle(rememberedId))
             }
             if (rememberFilesRef.current) {
               remembered.push(
-                saveRememberedFileHandle({
+                () => saveRememberedFileHandle({
                   id: parsed.id,
                   kind: parsed.kind,
                   handle,
@@ -94,17 +98,13 @@ export function useLogWorkspace() {
               )
             }
           }
-        } else {
-          rejected.push({
-            fileName: candidates[index].file.name,
-            message:
-              result.reason instanceof Error
-                ? result.reason.message
-                : 'The file could not be parsed.',
-            guidance: scope?.guidance,
-          })
         }
-      })
+      } catch (error) {
+        rejected.push({
+          fileName: 'Folder',
+          message: error instanceof Error ? error.message : 'The folder could not be read.',
+        })
+      }
 
       if (accepted.length) {
         setFiles((current) => {
@@ -114,7 +114,7 @@ export function useLogWorkspace() {
         })
       }
       if (remembered.length) {
-        const persisted = await Promise.allSettled(remembered)
+        const persisted = await Promise.allSettled(remembered.map((persist) => persist()))
         if (persisted.some((result) => result.status === 'rejected')) {
           setPersistenceMessage(
             'Some file handles could not be saved by the browser.',
@@ -123,6 +123,7 @@ export function useLogWorkspace() {
       }
       setFailures(rejected)
     } finally {
+      parsingRef.current = false
       setIsParsing(false)
     }
   }, [])
@@ -141,6 +142,15 @@ export function useLogWorkspace() {
     },
     [addCandidates],
   )
+
+  const addFolderFiles = useCallback(async (incoming: FileList | File[]) => {
+    const selected = Array.from(incoming)
+    if (selected.length) await addCandidates(folderCandidates(async () => selected))
+  }, [addCandidates])
+
+  const addDroppedFolder = useCallback(async (dataTransfer: DataTransfer) => {
+    await addCandidates(folderCandidates(captureFolderDrop(dataTransfer)))
+  }, [addCandidates])
 
   const pickFiles = useCallback(
     async (expected: LogInputKind, scope?: UploadScope) => {
@@ -437,6 +447,8 @@ export function useLogWorkspace() {
     persistenceMessage,
     addFiles,
     addDroppedFiles,
+    addFolderFiles,
+    addDroppedFolder,
     pickFiles,
     removeFile,
     removeAllFiles,

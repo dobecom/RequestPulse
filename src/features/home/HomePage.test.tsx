@@ -1,14 +1,17 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { HomePage } from './HomePage'
 
-describe('HomePage visitor metrics', () => {
-  it('shows today and total counts without the Event Viewer folder warning', () => {
+describe('HomePage evidence entry', () => {
+  it('shows a folder importer instead of hero visitor metrics', () => {
+    const onFolderFiles = vi.fn()
+    const onDropFolder = vi.fn()
     render(
       <HomePage
         files={[]}
-        visitorCounts={{ today: 3, total: 42, date: '2026-09-09' }}
         busy={false}
+        onFolderFiles={onFolderFiles}
+        onDropFolder={onDropFolder}
         onFiles={vi.fn()}
         onDropFiles={vi.fn()}
         onPickFiles={vi.fn().mockResolvedValue(true)}
@@ -24,10 +27,20 @@ describe('HomePage visitor metrics', () => {
       />,
     )
 
-    expect(screen.getByText('Visitors')).toBeInTheDocument()
-    expect(screen.getByText('3')).toBeInTheDocument()
-    expect(screen.getByText('42')).toBeInTheDocument()
-    expect(screen.queryByText(/UTC · 2026-09-09/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Visitors')).not.toBeInTheDocument()
+    const folder = screen.getByRole('region', { name: 'Import evidence folder' })
+    expect(screen.getByRole('button', { name: 'Select folder' })).toBeEnabled()
+    const input = screen.getByLabelText('Select evidence folder')
+    expect(input).toHaveAttribute('webkitdirectory')
+    const files = [new File(['test'], 'u_ex.log')]
+    fireEvent.change(input, { target: { files } })
+    expect(onFolderFiles).toHaveBeenCalledWith(files)
+    const dataTransfer = { files, items: [] }
+    fireEvent.dragEnter(folder, { dataTransfer })
+    expect(folder).toHaveClass('is-over')
+    fireEvent.drop(folder, { dataTransfer })
+    expect(folder).not.toHaveClass('is-over')
+    expect(onDropFolder).toHaveBeenCalledWith(dataTransfer)
     expect(
       screen.queryByText(/winevt\\logs|copy or export application/i),
     ).not.toBeInTheDocument()
@@ -46,8 +59,9 @@ describe('HomePage visitor metrics', () => {
     render(
       <HomePage
         files={[]}
-        visitorCounts={null}
         busy={false}
+        onFolderFiles={vi.fn()}
+        onDropFolder={vi.fn()}
         onFiles={vi.fn()}
         onDropFiles={vi.fn()}
         onPickFiles={vi.fn().mockResolvedValue(true)}

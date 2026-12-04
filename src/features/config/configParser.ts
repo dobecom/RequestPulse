@@ -41,7 +41,7 @@ const detectConfigKind = (
   fileName: string,
   expected?: LogInputKind,
 ): ConfigKind => {
-  const normalizedName = fileName.toLowerCase()
+  const normalizedName = fileName.replace(/^.*[\\/]/, '').toLowerCase()
   const hasApplicationHostSections =
     document.querySelector('system\\.applicationHost') !== null ||
     document.querySelector('applicationPools, sites') !== null

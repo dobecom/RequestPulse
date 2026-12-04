@@ -481,22 +481,22 @@ export async function parseBrowserFile(file: File, expectedKind?: LogInputKind) 
     expectedKind === 'config' ||
     expectedKind === 'config-applicationhost' ||
     expectedKind === 'config-web'
-  if (isConfigRequest) {
+  if (isConfigRequest || (extension === 'config' && !expectedKind)) {
     return parseConfigText(
       await file.text(),
       file.name,
       file.size,
-      expectedKind,
+      expectedKind ?? 'config',
     )
   }
 
   if (extension === 'xml') {
     const text = await file.text()
-    if (/<failedRequest(?:\s|>)/i.test(text)) {
+    if (/<failedRequest[\s/>]/i.test(text)) {
       return parseFrebText(text, file.name, file.size)
     }
-    if (/<configuration(?:\s|>)/i.test(text)) {
-      return parseConfigText(text, file.name, file.size, expectedKind)
+    if (/<configuration[\s/>]/i.test(text)) {
+      return parseConfigText(text, file.name, file.size, expectedKind ?? 'config')
     }
     return parseEventLogFile(file, expectedKind)
   }

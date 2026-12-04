@@ -9,6 +9,7 @@ import {
   LockKeyhole,
   MonitorCog,
   ServerCrash,
+  Users,
   X,
 } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
@@ -184,8 +185,9 @@ export function App() {
         {tab === 'home' && (
           <HomePage
             files={workspace.files}
-            visitorCounts={visitorCounts}
             busy={workspace.isParsing}
+            onFolderFiles={(files) => { void workspace.addFolderFiles(files) }}
+            onDropFolder={(dataTransfer) => { void workspace.addDroppedFolder(dataTransfer) }}
             onFiles={acceptExpected}
             onDropFiles={acceptDropped}
             onPickFiles={workspace.pickFiles}
@@ -238,6 +240,11 @@ export function App() {
 
       <footer className="app-footer">
         <span>© {new Date().getFullYear()} RequestPulse</span>
+        <div className="visitor-counts" aria-live="polite" aria-label="Visitors">
+          <span><Users size={14} aria-hidden="true" /> Visitors</span>
+          <span>Today (UTC) <strong>{visitorCounts?.today.toLocaleString() ?? '—'}</strong></span>
+          <span>Total <strong>{visitorCounts?.total.toLocaleString() ?? '—'}</strong></span>
+        </div>
         <span>
           Improvements or bug reports:{' '}
           <a href="mailto:steve@dobecom.me">steve@dobecom.me</a>

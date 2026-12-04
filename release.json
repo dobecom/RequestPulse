@@ -1,4 +1,4 @@
 {
-  "version": "v1.7.0",
-  "description": "[Feature] - Parses IIS and NCSA service logs in W3SVC by normalizing them to the W3C layout; - Shows an hourly UTC overview of very large logs and loads a selected UTC hour range on demand without uploading evidence; [Fix] - Fixes the not-recognized error for logs larger than 512 MB by reading files in streamed chunks"
+  "version": "v1.8.0",
+  "description": "[Feature] - Imports folders and nested ZIP files locally with automatic routing to all five evidence types; - Rejects folders whose original files exceed 3 GB and recommends individual file registration; [Improve] - Reduces vertical padding in Home file upload sections; - Moves UTC Today and Total visitor counts to the shared footer; - Widens and aligns the folder import area; [Fix] - Makes the Select folder label and icon readable in blue on white"
 }

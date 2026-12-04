@@ -4,16 +4,16 @@ import {
   LockKeyhole,
   RefreshCw,
   Trash2,
-  Users,
 } from 'lucide-react'
 import { DropZone } from '../../components/DropZone'
-import type { VisitorCounts } from '../../services/auditService'
 import type { LogInputKind, ParsedLogFile } from '../logs/types'
+import { FolderDropZone } from './FolderDropZone'
 
 interface HomePageProps {
   files: ParsedLogFile[]
-  visitorCounts: VisitorCounts | null
   busy: boolean
+  onFolderFiles: (files: FileList) => void
+  onDropFolder: (dataTransfer: DataTransfer) => void
   onFiles: (files: FileList, expected: LogInputKind) => void
   onDropFiles: (dataTransfer: DataTransfer, expected: LogInputKind) => void
   onPickFiles: (expected: LogInputKind) => Promise<boolean>
@@ -30,8 +30,9 @@ interface HomePageProps {
 
 export function HomePage({
   files,
-  visitorCounts,
   busy,
+  onFolderFiles,
+  onDropFolder,
   onFiles,
   onDropFiles,
   onPickFiles,
@@ -59,33 +60,7 @@ export function HomePage({
             evidence. Raw files never leave this browser.
           </p>
         </div>
-        <div className="hero__aside">
-          <div className="visitor-counts" aria-live="polite">
-            <div className="visitor-counts__title">
-              <Users size={16} />
-              Visitors
-            </div>
-            <div className="visitor-counts__metrics">
-              <div>
-                <span>Today</span>
-                <strong>{visitorCounts?.today.toLocaleString() ?? '—'}</strong>
-              </div>
-              <div>
-                <span>Total</span>
-                <strong>{visitorCounts?.total.toLocaleString() ?? '—'}</strong>
-              </div>
-            </div>
-          </div>
-          <div className="hero__signal" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-          </div>
-        </div>
+        <FolderDropZone busy={busy} onFiles={onFolderFiles} onDropFiles={onDropFolder} />
       </section>
 
       <section className="drop-grid">

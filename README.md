@@ -9,7 +9,19 @@ an API.
 
 ## Features
 
-- Separate W3SVC and HTTPERR drag/drop zones plus file pickers and workspace drop
+- Separate file pickers and drop zones for all five evidence types, with compact
+  responsive spacing on Home
+- Home folder selection and folder drag/drop scan subfolders and extract ZIP
+  files locally, then detect supported evidence using filenames and existing
+  content validators. Other files are skipped. The combined original folder
+  size (including ZIP and unsupported files) must not exceed 3 GiB; exceeding
+  it rejects the whole batch and recommends adding files individually.
+  Extracted sizes do not count toward this limit. Nested ZIPs are supported up
+  to five levels; encrypted/corrupt entries report errors without blocking
+  other valid files. Browser memory still limits very large expanded archives.
+  Folder-relative and archive paths distinguish duplicate filenames; folder
+  imports do not create reusable file handles
+- UTC Today and Total visitor counts appear in the shared footer on every tab
 - Wide multi-file FREB upload with per-request selection and browser-local XML parsing
 - Deduplicated Top 5 FREB error signatures across loaded traces
 - IIS request-pipeline visualization that identifies the failing stage and module

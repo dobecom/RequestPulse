@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { sampleLogFiles } from '../features/logs/sampleLogs'
 import type { ParsedLogFile, ParseFailure } from '../features/logs/types'
 import { App } from './App'
+import { loadVisitorCounts } from '../services/auditService'
 
 const { workspace } = vi.hoisted(() => ({
   workspace: {
@@ -20,6 +21,8 @@ const { workspace } = vi.hoisted(() => ({
     persistenceMessage: '',
     addFiles: vi.fn(),
     addDroppedFiles: vi.fn(),
+    addFolderFiles: vi.fn(),
+    addDroppedFolder: vi.fn(),
     pickFiles: vi.fn(),
     removeFile: vi.fn(),
     removeAllFiles: vi.fn(),
@@ -50,6 +53,29 @@ describe('App navigation and file processing state', () => {
     workspace.frebFiles = []
     workspace.failures = []
     workspace.pickFiles.mockResolvedValue(true)
+  })
+
+  it('keeps UTC visitor counts centered in the shared footer across tabs', async () => {
+    vi.mocked(loadVisitorCounts).mockResolvedValueOnce({ today: 3, total: 42, date: '2026-12-04' })
+    render(<App />)
+    const footer = screen.getByRole('contentinfo')
+    await waitFor(() => expect(footer).toHaveTextContent('Today (UTC) 3'))
+    expect(footer).toHaveTextContent('Total 42')
+    expect(within(screen.getByRole('main')).queryByText('Visitors')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'FREB' }))
+    expect(footer).toHaveTextContent('Total 42')
+    expect(loadVisitorCounts).toHaveBeenCalledTimes(1)
+  })
+
+  it('routes folder selection and drops through the folder importer only', () => {
+    render(<App />)
+    const files = [new File(['x'], 'u_ex.log')]
+    fireEvent.change(screen.getByLabelText('Select evidence folder'), { target: { files } })
+    expect(workspace.addFolderFiles).toHaveBeenCalledWith(files)
+    const dataTransfer = { files, items: [] }
+    fireEvent.drop(screen.getByRole('region', { name: 'Import evidence folder' }), { dataTransfer })
+    expect(workspace.addDroppedFolder).toHaveBeenCalledWith(dataTransfer)
+    expect(workspace.addDroppedFiles).not.toHaveBeenCalled()
   })
 
   it('accepts drops only through a dedicated log area', () => {

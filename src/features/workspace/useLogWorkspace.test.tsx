@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLogWorkspace } from './useLogWorkspace'
+import { MAX_FOLDER_BYTES } from './folderImport'
 
 const mocks = vi.hoisted(() => ({
   clearRememberedFileHandles: vi.fn(),
@@ -164,5 +165,43 @@ describe('useLogWorkspace page-scoped uploads', () => {
       await result.current.addFiles([new File(['a'], 'a.log')], 'w3svc')
     })
     expect(result.current.failures[0].guidance).toBeUndefined()
+  })
+
+  it('auto-detects folder evidence and retains accepted files when another file fails', async () => {
+    mocks.parseBrowserFile.mockImplementation(async (file: File) => {
+      if (file.name === 'bad.xml') throw new Error('Invalid XML')
+      return parsedFile(file.name, file.name.endsWith('.config') ? 'config-web' : 'httperr')
+    })
+    const { result } = renderHook(() => useLogWorkspace())
+    await act(async () => {
+      await result.current.addFolderFiles([
+        new File(['x'], 'web.config'),
+        new File(['x'], 'httperr.log'),
+        new File(['x'], 'bad.xml'),
+        new File(['ignored'], 'readme.md'),
+      ])
+    })
+    expect(result.current.configFiles).toHaveLength(1)
+    expect(result.current.httpErrFiles).toHaveLength(1)
+    expect(mocks.parseBrowserFile).toHaveBeenCalledTimes(3)
+    expect(mocks.parseBrowserFile).toHaveBeenCalledWith(expect.any(File), undefined)
+    expect(result.current.failures).toEqual([{ fileName: 'bad.xml', message: 'Invalid XML', guidance: undefined }])
+    expect(result.current.isParsing).toBe(false)
+  })
+
+  it('rejects the entire oversized folder before parsing, including unsupported file sizes', async () => {
+    mocks.parseBrowserFile.mockResolvedValue(parsedFile('existing', 'w3svc'))
+    const { result } = renderHook(() => useLogWorkspace())
+    await act(async () => { await result.current.addFiles([new File(['x'], 'existing.log')]) })
+    mocks.parseBrowserFile.mockClear()
+    const large = new File([], 'unrelated.bin')
+    Object.defineProperty(large, 'size', { value: MAX_FOLDER_BYTES })
+    await act(async () => {
+      await result.current.addFolderFiles([new File(['x'], 'new.log'), large])
+    })
+    expect(mocks.parseBrowserFile).not.toHaveBeenCalled()
+    expect(result.current.files.map((file) => file.id)).toEqual(['existing'])
+    expect(result.current.failures[0].message).toMatch(/exceeds 3 GB.*individually/)
+    expect(result.current.isParsing).toBe(false)
   })
 })
